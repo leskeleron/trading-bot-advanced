@@ -82,6 +82,12 @@ def dashboard_live_minute():
 	return render_template('dashboard_live_minute.html')
 
 
+@app.route('/dashboard')
+def dashboard_unified():
+	"""Unified comprehensive dashboard - everything in one page."""
+	return render_template('dashboard_unified.html')
+
+
 @app.route('/backtest')
 def backtest_page():
 	return render_template('backtest.html')

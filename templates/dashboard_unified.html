@@ -1,0 +1,421 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trading Dashboard — Unified Control</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f0f0f; color: #e0e0e0; }
+    .container { display: flex; height: 100vh; }
+    .sidebar { width: 280px; background: #1a1a1a; border-right: 1px solid #333; overflow-y: auto; padding: 16px; }
+    .main { flex: 1; display: flex; flex-direction: column; }
+    .header { background: #1e1e1e; border-bottom: 1px solid #333; padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .header h1 { font-size: 20px; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .stat-card { background: #1e1e1e; padding: 12px; border-left: 3px solid #4CAF50; border-radius: 4px; }
+    .stat-label { font-size: 12px; color: #888; }
+    .stat-value { font-size: 18px; font-weight: bold; margin-top: 4px; }
+    .content { flex: 1; overflow-y: auto; padding: 16px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid #333; }
+    .tab-btn { padding: 12px 20px; background: transparent; color: #888; border: none; cursor: pointer; border-bottom: 2px solid transparent; }
+    .tab-btn.active { color: #4CAF50; border-bottom-color: #4CAF50; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 12px; color: #888; margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 8px; background: #2a2a2a; border: 1px solid #333; color: #e0e0e0; border-radius: 4px; font-size: 12px; }
+    input:focus, select:focus { outline: none; border-color: #4CAF50; }
+    button { padding: 10px 16px; background: #4CAF50; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    button:hover { background: #45a049; }
+    button.danger { background: #f44336; }
+    button.danger:hover { background: #da190b; }
+    .run-item { background: #2a2a2a; padding: 12px; border-radius: 4px; margin-bottom: 8px; border-left: 3px solid #4CAF50; }
+    .run-id { font-weight: bold; font-size: 12px; }
+    .run-status { font-size: 11px; color: #888; margin-top: 4px; }
+    .run-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .run-actions button { padding: 6px 12px; font-size: 11px; }
+    .log-viewer { background: #1a1a1a; border: 1px solid #333; border-radius: 4px; height: 400px; overflow: auto; padding: 12px; font-family: monospace; font-size: 11px; line-height: 1.4; }
+    .log-line { margin: 2px 0; }
+    .log-error { color: #f44336; }
+    .log-success { color: #4CAF50; }
+    .log-info { color: #2196F3; }
+    .sidebar-section { margin-bottom: 24px; }
+    .sidebar-title { font-size: 11px; font-weight: bold; color: #4CAF50; text-transform: uppercase; margin-bottom: 12px; }
+    .quick-btn { display: block; width: 100%; padding: 10px; margin-bottom: 8px; background: #2a2a2a; border: 1px solid #333; color: #e0e0e0; text-align: left; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    .quick-btn:hover { background: #333; border-color: #4CAF50; }
+    .status-badge { display: inline-block; padding: 4px 8px; border-radius: 3px; font-size: 10px; font-weight: bold; }
+    .status-running { background: #4CAF50; color: #fff; }
+    .status-stopped { background: #666; color: #fff; }
+    .status-error { background: #f44336; color: #fff; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .auto-refresh { display: flex; align-items: center; gap: 8px; }
+    .auto-refresh input { width: 60px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <h2 style="margin-bottom: 20px; font-size: 16px;">⚡ Trading Control</h2>
+
+      <!-- System Status -->
+      <div class="sidebar-section">
+        <div class="sidebar-title">System</div>
+        <div style="padding: 12px; background: #2a2a2a; border-radius: 4px; margin-bottom: 12px;">
+          <div style="font-size: 11px; color: #888;">Equity</div>
+          <div id="sidebarEquity" style="font-size: 18px; font-weight: bold; color: #4CAF50; margin-top: 4px;">$0.00</div>
+          <div style="font-size: 11px; color: #888; margin-top: 8px;">Positions: <span id="sidebarPositions">0</span></div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="sidebar-section">
+        <div class="sidebar-title">Quick Actions</div>
+        <button class="quick-btn" onclick="switchTab('backtest')">📊 Backtest</button>
+        <button class="quick-btn" onclick="switchTab('live')">🚀 Live Runs</button>
+        <button class="quick-btn" onclick="switchTab('selector')">🎯 Selector</button>
+        <button class="quick-btn" onclick="resetSimulator()" style="background: #f44336; border-color: #f44336; color: white;">🔄 Reset Sim</button>
+      </div>
+
+      <!-- Auto Refresh -->
+      <div class="sidebar-section">
+        <div class="sidebar-title">Auto Refresh</div>
+        <div class="auto-refresh">
+          <label style="margin: 0;">Interval (s):</label>
+          <input id="refreshInterval" type="number" value="5" min="1" max="60">
+        </div>
+      </div>
+
+      <!-- Active Runs -->
+      <div class="sidebar-section">
+        <div class="sidebar-title">Active Runs</div>
+        <div id="activeRuns" style="max-height: 300px; overflow-y: auto;"></div>
+      </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+      <!-- HEADER -->
+      <div class="header">
+        <div>
+          <h1>Trading Dashboard — Unified Control</h1>
+          <small style="color: #888;">Backtest | Live Runs | Selector</small>
+        </div>
+        <div style="text-align: right;">
+          <div id="headerTime" style="font-size: 12px; color: #888;"></div>
+          <div style="margin-top: 4px;"><span id="headerStatus" class="status-badge status-stopped">OFFLINE</span></div>
+        </div>
+      </div>
+
+      <!-- STATS -->
+      <div style="padding: 0 16px;">
+        <div class="stats">
+          <div class="stat-card">
+            <div class="stat-label">Equity</div>
+            <div id="statEquity" class="stat-value">$0.00</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total PnL</div>
+            <div id="statPnL" class="stat-value" style="color: #4CAF50;">$0.00</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Positions</div>
+            <div id="statPositions" class="stat-value">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Trades</div>
+            <div id="statTrades" class="stat-value">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTENT -->
+      <div class="content">
+        <!-- TABS -->
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('backtest')">📊 Backtest</button>
+          <button class="tab-btn" onclick="switchTab('live')">🚀 Live Runs</button>
+          <button class="tab-btn" onclick="switchTab('selector')">🎯 Selector</button>
+        </div>
+
+        <!-- TAB: BACKTEST -->
+        <div id="backtest" class="tab-content active">
+          <div class="grid-2">
+            <div>
+              <h3 style="margin-bottom: 12px;">Start Backtest</h3>
+              <div class="form-group">
+                <label>Symbols (csv or ALL)</label>
+                <input id="bt_symbols" value="ALL">
+              </div>
+              <div class="form-group">
+                <label>Timeframes (csv)</label>
+                <input id="bt_timeframes" value="1h,4h">
+              </div>
+              <div class="form-group">
+                <label>Strategy</label>
+                <input id="bt_strategy" value="strategy_weighted">
+              </div>
+              <div class="form-group">
+                <label>Max Symbols (0=all)</label>
+                <input id="bt_maxsymbols" type="number" value="10">
+              </div>
+              <button onclick="startBacktest()" style="width: 100%; margin-bottom: 12px;">▶️ Start Backtest</button>
+            </div>
+            <div>
+              <h3 style="margin-bottom: 12px;">Recent Backtests</h3>
+              <div id="btList" style="max-height: 400px; overflow-y: auto;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: LIVE RUNS -->
+        <div id="live" class="tab-content">
+          <div class="grid-2">
+            <div>
+              <h3 style="margin-bottom: 12px;">Start Live Run</h3>
+              <div class="form-group">
+                <label>Symbols (csv or ALL)</label>
+                <input id="lr_symbols" value="BTCUSDT,ETHUSDT">
+              </div>
+              <div class="form-group">
+                <label>Timeframes (csv)</label>
+                <input id="lr_timeframes" value="1m,5m">
+              </div>
+              <div class="form-group">
+                <label>Strategy</label>
+                <input id="lr_strategy" value="strategy_weighted">
+              </div>
+              <div class="form-group">
+                <label>Leverage</label>
+                <input id="lr_leverage" type="number" value="50" min="1" max="50">
+              </div>
+              <div class="form-group">
+                <label>Initial Equity ($)</label>
+                <input id="lr_equity" type="number" value="100" step="0.1">
+              </div>
+              <div class="form-group">
+                <label>Concurrent Trades (auto-topup)</label>
+                <input id="lr_concurrent" type="number" value="3" min="1">
+              </div>
+              <div class="form-group">
+                <label>
+                  <input id="lr_autotopup" type="checkbox" style="width: auto;"> Auto Top-up
+                </label>
+              </div>
+              <button onclick="startLiveRun()" style="width: 100%; margin-bottom: 12px;">🚀 Start Live Run</button>
+            </div>
+            <div>
+              <h3 style="margin-bottom: 12px;">Active Runs</h3>
+              <div id="lrList" style="max-height: 400px; overflow-y: auto;"></div>
+            </div>
+          </div>
+          <div style="margin-top: 16px;">
+            <h3 style="margin-bottom: 12px;">Live Logs</h3>
+            <div class="log-viewer" id="logViewer"></div>
+          </div>
+        </div>
+
+        <!-- TAB: SELECTOR -->
+        <div id="selector" class="tab-content">
+          <div class="grid-2">
+            <div>
+              <h3 style="margin-bottom: 12px;">Run Selector</h3>
+              <div class="form-group">
+                <label>Signal Names (csv)</label>
+                <input id="sel_signals" placeholder="raptor,breakout,macd">
+              </div>
+              <div class="form-group">
+                <label>Symbols (csv or ALL)</label>
+                <input id="sel_symbols" value="BTCUSDT,ETHUSDT">
+              </div>
+              <div class="form-group">
+                <label>Timeframes (csv)</label>
+                <input id="sel_timeframes" value="1m,5m">
+              </div>
+              <div class="form-group">
+                <label>Target Leverage (max 50)</label>
+                <input id="sel_leverage" type="number" value="50" min="1" max="50">
+              </div>
+              <div class="form-group">
+                <label>Min Margin per Trade ($)</label>
+                <input id="sel_minmargin" type="number" value="10" step="0.1">
+              </div>
+              <div class="form-group">
+                <label>
+                  <input id="sel_autotopup" type="checkbox" style="width: auto;" checked> Auto Top-up
+                </label>
+              </div>
+              <button onclick="startSelector()" style="width: 100%; margin-bottom: 12px; background: #FF9800;">🎯 Run Selector</button>
+            </div>
+            <div>
+              <h3 style="margin-bottom: 12px;">Active Selector Runs</h3>
+              <div id="selList" style="max-height: 400px; overflow-y: auto;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let socket = null;
+    let currentLogRun = null;
+    let refreshInterval = 5000;
+
+    function ensureSocket() {
+      if (socket) return socket;
+      socket = io();
+      socket.on('run_log', msg => {
+        if (msg.run_id === currentLogRun) {
+          const lv = document.getElementById('logViewer');
+          lv.innerHTML += `<div class="log-line log-info">${msg.line}</div>`;
+          lv.scrollTop = lv.scrollHeight;
+        }
+      });
+      return socket;
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-content').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(e => e.classList.remove('active'));
+      document.getElementById(tab).classList.add('active');
+      if(event && event.target) event.target.classList.add('active');
+    }
+
+    async function updateStatus() {
+      try {
+        const res = await fetch('/api/state');
+        const j = await res.json();
+        if (j.status === 'ok') {
+          const eq = j.simulator.equity || 0;
+          const init_eq = j.simulator.initial_equity || 0;
+          const pnl = eq - init_eq;
+          document.getElementById('statEquity').textContent = '$' + eq.toFixed(2);
+          document.getElementById('sidebarEquity').textContent = '$' + eq.toFixed(2);
+          document.getElementById('statPnL').textContent = '$' + pnl.toFixed(2);
+          document.getElementById('statPnL').style.color = pnl >= 0 ? '#4CAF50' : '#f44336';
+          document.getElementById('statPositions').textContent = Object.keys(j.simulator.positions || {}).length;
+          document.getElementById('sidebarPositions').textContent = Object.keys(j.simulator.positions || {}).length;
+          document.getElementById('statTrades').textContent = (j.simulator.trades || []).length;
+        }
+      } catch(e) { console.error(e) }
+    }
+
+    async function refreshRuns() {
+      try {
+        const res = await fetch('/api/live_runs/list');
+        const j = await res.json();
+        if (j.status === 'ok') {
+          const html = j.runs.map(r => `
+            <div class="run-item">
+              <div class="run-id">${r.run_id}</div>
+              <div class="run-status">Started: ${(r.started_at || '?').substring(0, 16)}</div>
+              <div class="run-actions">
+                <button onclick="viewLog('${r.run_id}')" style="flex: 1;">📋 Logs</button>
+                <button onclick="stopRun('${r.run_id}')" class="danger" style="flex: 1;">⏹️ Stop</button>
+              </div>
+            </div>
+          `).join('');
+          document.getElementById('lrList').innerHTML = html || '<p style="color: #888; font-size: 12px;">No active runs</p>';
+          document.getElementById('activeRuns').innerHTML = html || '<p style="color: #888; font-size: 12px;">No active runs</p>';
+        }
+      } catch(e) { console.error(e) }
+    }
+
+    async function refreshBacktests() {
+      try {
+        const res = await fetch('/api/backtest/list');
+        const j = await res.json();
+        if (j.status === 'ok') {
+          const html = j.runs.map(r => `
+            <div class="run-item" style="border-left-color: #2196F3;">
+              <div class="run-id">${r.run_id}</div>
+              <div class="run-status">Started: ${(r.started_at || '?').substring(0, 16)}</div>
+            </div>
+          `).join('');
+          document.getElementById('btList').innerHTML = html || '<p style="color: #888; font-size: 12px;">No backtests yet</p>';
+        }
+      } catch(e) { console.error(e) }
+    }
+
+    async function startBacktest() {
+      const symbols = document.getElementById('bt_symbols').value.split(',').map(s => s.trim()).filter(Boolean);
+      const timeframes = document.getElementById('bt_timeframes').value.split(',').map(s => s.trim()).filter(Boolean);
+      const strategy = document.getElementById('bt_strategy').value;
+      const max_symbols = parseInt(document.getElementById('bt_maxsymbols').value || 0) || null;
+      const payload = { symbols: symbols.length === 1 ? symbols[0] : symbols, timeframes, strategy, max_symbols };
+      const res = await fetch('/api/backtest/start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
+      const j = await res.json();
+      alert(j.status === 'ok' ? 'Backtest started: ' + j.run_id : 'Error: ' + JSON.stringify(j));
+      setTimeout(refreshBacktests, 1000);
+    }
+
+    async function startLiveRun() {
+      const symbols = document.getElementById('lr_symbols').value.split(',').map(s => s.trim()).filter(Boolean);
+      const timeframes = document.getElementById('lr_timeframes').value.split(',').map(s => s.trim()).filter(Boolean);
+      const strategy = document.getElementById('lr_strategy').value;
+      const leverage = parseInt(document.getElementById('lr_leverage').value || 50);
+      const initial_equity = parseFloat(document.getElementById('lr_equity').value || 100);
+      const concurrent_trades = parseInt(document.getElementById('lr_concurrent').value || 1);
+      const auto_topup = document.getElementById('lr_autotopup').checked;
+      const payload = { symbols: symbols.length === 1 ? symbols[0] : symbols, timeframes, strategy, leverage, initial_equity, concurrent_trades, auto_topup };
+      const res = await fetch('/api/live_runs/start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
+      const j = await res.json();
+      alert(j.status === 'ok' ? 'Live run started: ' + j.run.run_id : 'Error: ' + JSON.stringify(j));
+      setTimeout(refreshRuns, 1000);
+    }
+
+    async function startSelector() {
+      const signals = document.getElementById('sel_signals').value.split(',').map(s => s.trim()).filter(Boolean);
+      const symbols = document.getElementById('sel_symbols').value.split(',').map(s => s.trim()).filter(Boolean);
+      const timeframes = document.getElementById('sel_timeframes').value.split(',').map(s => s.trim()).filter(Boolean);
+      const leverage = Math.min(50, parseInt(document.getElementById('sel_leverage').value || 50));
+      const min_margin = parseFloat(document.getElementById('sel_minmargin').value || 10);
+      const auto_topup = document.getElementById('sel_autotopup').checked;
+      const payload = { signals, symbols: symbols.length === 1 ? symbols[0] : symbols, timeframes, leverage, min_margin, auto_topup, selector: true };
+      const res = await fetch('/api/live_runs/start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
+      const j = await res.json();
+      alert(j.status === 'ok' ? 'Selector started: ' + j.run.run_id : 'Error: ' + JSON.stringify(j));
+      setTimeout(refreshRuns, 1000);
+    }
+
+    async function viewLog(run_id) {
+      currentLogRun = run_id;
+      document.getElementById('logViewer').innerHTML = '';
+      const s = ensureSocket();
+      s.emit('subscribe_run_logs', { run_id });
+      switchTab('live');
+    }
+
+    async function stopRun(run_id) {
+      if (confirm('Stop run ' + run_id + '?')) {
+        await fetch('/api/live_runs/stop', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ run_id })});
+        setTimeout(refreshRuns, 1000);
+      }
+    }
+
+    async function resetSimulator() {
+      if (confirm('Reset simulator to default $2 USD?')) {
+        await fetch('/api/simulator/reset', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({})});
+        updateStatus();
+      }
+    }
+
+    function updateTime() {
+      const now = new Date();
+      document.getElementById('headerTime').textContent = now.toLocaleTimeString();
+    }
+
+    setInterval(updateStatus, 5000);
+    setInterval(refreshRuns, 5000);
+    setInterval(refreshBacktests, 10000);
+    setInterval(updateTime, 1000);
+    updateStatus();
+    refreshRuns();
+    refreshBacktests();
+    updateTime();
+  </script>
+</body>
+</html>
