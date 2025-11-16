@@ -1,0 +1,128 @@
+[
+  {
+    "ts": "2025-11-14T17:34:47.731865Z",
+    "symbol": "ETHUSDT",
+    "side": "long",
+    "entry_price": 3209.5,
+    "size": 0.012463000467362517,
+    "fee": 0.016,
+    "note": "opened_via_alert"
+  },
+  {
+    "ts": "2025-11-14T17:34:48.493713Z",
+    "symbol": "BTCUSDT",
+    "side": "long",
+    "entry_price": 96562.7,
+    "size": 0.0004076108062429903,
+    "fee": 0.015744,
+    "note": "opened_via_alert"
+  },
+  {
+    "ts": "2025-11-14T17:36:40.222848Z",
+    "symbol": "ADAUSDT",
+    "side": "long",
+    "entry_price": 1.0,
+    "size": 38.73024,
+    "fee": 0.015492096000000002,
+    "note": "opened_via_alert"
+  },
+  {
+    "ts": "2025-11-14T23:26:16.941580Z",
+    "symbol": "ETHUSDT",
+    "side": "long",
+    "entry_price": 3105.50751938,
+    "size": 0.012271925256071702,
+    "fee": 0.015244222464000002,
+    "note": "opened_via_alert"
+  },
+  {
+    "ts": "2025-11-14T23:26:17.706660Z",
+    "symbol": "ETHUSDT",
+    "side": "long",
+    "entry_price": 3105.67984496,
+    "size": 0.012074904411765919,
+    "fee": 0.015000314904576002,
+    "note": "opened_via_alert"
+  },
+  {
+    "ts": "2025-11-14T23:26:18.455447Z",
+    "symbol": "ETHUSDT",
+    "side": "long",
+    "entry_price": 3105.22728682,
+    "size": 0.011883437589860385,
+    "fee": 0.014760309866102784,
+    "note": "opened_via_alert"
+  },
+  {
+    "ts": "2025-11-14T23:26:19.206661Z",
+    "symbol": "ETHUSDT",
+    "side": "long",
+    "entry_price": 3105.1379845,
+    "size": 0.011693638882350558,
+    "fee": 0.01452414490824514,
+    "note": "opened_via_alert"
+  },
+  {
+    "ts": "2025-11-14T23:26:19.983110Z",
+    "symbol": "ETHUSDT",
+    "side": "long",
+    "entry_price": 3105.1379845,
+    "size": 0.011506540660232949,
+    "fee": 0.014291758589713217,
+    "note": "opened_via_alert"
+  },
+  {
+    "ts": "2025-11-14T23:26:20.774957Z",
+    "symbol": "BTCUSDT",
+    "side": "long",
+    "entry_price": 94306.23942754,
+    "size": 0.0003728038181154268,
+    "fee": 0.014063090452277806,
+    "note": "opened_via_alert"
+  },
+  {
+    "ts": "2025-11-14T23:26:21.547190Z",
+    "symbol": "BTCUSDT",
+    "side": "long",
+    "entry_price": 94305.2,
+    "size": 0.00036684300030754826,
+    "fee": 0.01383808100504136,
+    "note": "opened_via_alert"
+  },
+  {
+    "ts": "2025-11-14T23:26:22.332721Z",
+    "symbol": "BTCUSDT",
+    "side": "long",
+    "entry_price": 94306.26934783,
+    "size": 0.00036096941918936225,
+    "fee": 0.013616671708960701,
+    "note": "opened_via_alert"
+  },
+  {
+    "ts": "2025-11-14T23:26:23.089153Z",
+    "symbol": "BTCUSDT",
+    "side": "long",
+    "entry_price": 94306.26934783,
+    "size": 0.0003551939084823324,
+    "fee": 0.013398804961617328,
+    "note": "opened_via_alert"
+  },
+  {
+    "ts": "2025-11-14T23:26:23.887502Z",
+    "symbol": "BTCUSDT",
+    "side": "long",
+    "entry_price": 94306.26934783,
+    "size": 0.0003495108059466151,
+    "fee": 0.013184424082231451,
+    "note": "opened_via_alert"
+  },
+  {
+    "ts": "2025-11-14T23:26:24.624418Z",
+    "symbol": "BNBUSDT",
+    "side": "long",
+    "entry_price": 915.37514253,
+    "size": 0.03543212147169095,
+    "fee": 0.012973473296915748,
+    "note": "opened_via_alert"
+  }
+]

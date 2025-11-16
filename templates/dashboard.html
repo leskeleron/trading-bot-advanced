@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard PnL Futuros Binance</title>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+    <h1>Monitor de PnL en Futuros Binance</h1>
+    <div>
+        <h2>PNL Total: <span id="total-pnl"></span></h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Par</th>
+                    <th>PnL Total</th>
+                </tr>
+            </thead>
+            <tbody id="pairs-table">
+            </tbody>
+        </table>
+    </div>
+    <hr />
+    <div>
+        <h2>Progreso del Mega-Scan</h2>
+        <div id="scan-progress-div" style="margin-bottom: 20px;">
+            <p><strong>Estado:</strong> <span id="scan-running">--</span></p>
+            <p><strong>Progreso:</strong> <span id="scan-completed">0</span> / <span id="scan-total">0</span> tareas (<span id="scan-pct">0</span>%)</p>
+            <p><strong>Current:</strong> <span id="scan-current">--</span></p>
+            <p><strong>Iniciado:</strong> <span id="scan-started">--</span></p>
+        </div>
+        <h2>Top del Mega-Scan (automático, en vivo)</h2>
+        <div>
+            Top N: <select id="top-n-select">
+                <option value="5">5</option>
+                <option value="10" selected>10</option>
+                <option value="20">20</option>
+            </select>
+        </div>
+        <table>
+            <thead>
+                <tr><th>#</th><th>Par</th><th>TF</th><th>PnL</th><th>Winrate</th></tr>
+            </thead>
+            <tbody id="scan-top-table"></tbody>
+        </table>
+    </div>
+    <script>
+        async function fetchPnL() {
+            const response = await fetch('/api/pnl');
+            const data = await response.json();
+            document.getElementById('total-pnl').textContent = data.total.toFixed(2);
+            const tbody = document.getElementById('pairs-table');
+            tbody.innerHTML = '';
+                data.pairs.forEach(pair => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td>${pair.symbol}</td><td style="color:${pair.pnl>=0?'green':'red'}">${pair.pnl.toFixed(2)}</td>`;
+                    tbody.appendChild(row);
+                });
+        }
+        setInterval(fetchPnL, 60000);
+        fetchPnL();
+
+            // --- Scan Top polling and UI + Progress ---
+            async function fetchScanTop() {
+                try {
+                    const topN = parseInt(document.getElementById('top-n-select').value, 10) || 10;
+                    const resp = await fetch(`/api/scan_summary?last=1000`);
+                    const j = await resp.json();
+                    if (j.status !== 'ok') return;
+                    const summary = j.summary || [];
+                    const tbodyTop = document.getElementById('scan-top-table');
+                    tbodyTop.innerHTML = '';
+                    for (let i = 0; i < Math.min(topN, summary.length); i++) {
+                        const s = summary[i];
+                        const tr = document.createElement('tr');
+                        const pnl = (s.total_pnl === null) ? 'n/a' : Number(s.total_pnl).toFixed(2);
+                        const winrate = (s.winrate === null) ? 'n/a' : Number(s.winrate).toFixed(1) + '%';
+                        tr.innerHTML = `<td>${i+1}</td><td>${s.symbol}</td><td>${s.timeframe}</td><td style="color:${(s.total_pnl||0)>=0?'green':'red'}">${pnl}</td><td>${winrate}</td>`;
+                        tbodyTop.appendChild(tr);
+                    }
+                    // Auto-inject into main pairs table
+                    const tbody = document.getElementById('pairs-table');
+                    tbody.innerHTML = '';
+                    for (let i = 0; i < Math.min(topN, summary.length); i++) {
+                        const s = summary[i];
+                        const row = document.createElement('tr');
+                        const pnl = (s.total_pnl === null) ? 'n/a' : Number(s.total_pnl).toFixed(2);
+                        row.innerHTML = `<td>${s.symbol} <small style="color:gray">(${s.timeframe})</small></td><td style="color:${(s.total_pnl||0)>=0?'green':'red'}">${pnl}</td>`;
+                        tbody.appendChild(row);
+                    }
+                } catch (e) {
+                    console.error('fetchScanTop error', e);
+                }
+            }
+
+            // Fetch and display scan progress
+            async function fetchScanProgress() {
+                try {
+                    const resp = await fetch('/api/scan_status');
+                    const j = await resp.json();
+                    if (j.status !== 'ok' || !j.scan_state) return;
+                    const st = j.scan_state;
+                    document.getElementById('scan-running').textContent = st.running ? 'SÍ (en progreso)' : 'NO (terminado)';
+                    document.getElementById('scan-completed').textContent = st.completed || 0;
+                    document.getElementById('scan-total').textContent = st.total_tasks || 0;
+                    const pct = (st.progress || 0) * 100;
+                    document.getElementById('scan-pct').textContent = pct.toFixed(2);
+                    const cur = st.current;
+                    document.getElementById('scan-current').textContent = cur ? `${cur.symbol} @ ${cur.timeframe}` : '--';
+                    document.getElementById('scan-started').textContent = st.started_at ? st.started_at.substring(0, 19) : '--';
+                } catch (e) {
+                    console.error('fetchScanProgress error', e);
+                }
+            }
+
+            // poll every 60s (reduced frequency)
+            setInterval(function() {
+                fetchScanTop();
+                fetchScanProgress();
+            }, 60000);
+            fetchScanTop();
+            fetchScanProgress();
+    </script>
+</body>
+</html>

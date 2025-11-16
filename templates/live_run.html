@@ -1,0 +1,142 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Live Run Manager</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 24px; }
+      label { display:block; margin-top:8px }
+      input, select, textarea { width: 400px; padding:6px }
+      button { margin-top:12px; padding:8px 14px }
+      .run-row { padding:8px; border-bottom:1px solid #eee }
+    </style>
+  </head>
+  <body>
+    <h2>Live Run Manager</h2>
+    <form id="startForm">
+      <label>Symbols (comma-separated, or ALL): <input id="symbols" value="ALL"></label>
+      <label>Timeframes (comma-separated): <input id="timeframes" value="1m,5m,15m"></label>
+      <label>Strategy: <input id="strategy" value="strategy_weighted"></label>
+      <label>Initial equity (optional): <input id="initial_equity" placeholder="leave blank to use default"></label>
+      <label>Concurrent trades to cover (for auto-topup): <input id="concurrent_trades" value="1"></label>
+      <label>Leverage: <input id="leverage" value="50"></label>
+      <label>Auto top-up to minimum required? <select id="auto_topup"><option value="false">No</option><option value="true">Yes</option></select></label>
+      <button type="button" id="startBtn">Start Live Run</button>
+    </form>
+
+    <h3>Active Runs</h3>
+    <div id="runs"></div>
+
+    <div id="logPanel" style="display:none; position:fixed; right:20px; top:20px; width:600px; height:60vh; background:#fff; border:1px solid #ccc; padding:12px; overflow:auto; z-index:9999">
+      <div style="display:flex; justify-content:space-between; align-items:center">
+        <strong>Live Logs</strong>
+        <div>
+          <button id="unsubLogBtn">Unsubscribe</button>
+          <button id="closeLogBtn">Close</button>
+        </div>
+      </div>
+      <pre id="logContent" style="white-space:pre-wrap; margin-top:8px; height:90%; overflow:auto"></pre>
+    </div>
+
+    <script>
+      async function fetchRuns(){
+        const res = await fetch('/api/live_runs/list');
+        const j = await res.json();
+        const runsDiv = document.getElementById('runs');
+        runsDiv.innerHTML = '';
+        if(j.status !== 'ok') { runsDiv.innerText = 'Error: '+JSON.stringify(j); return }
+        for(const r of j.runs){
+          const row = document.createElement('div'); row.className='run-row';
+          const started = (r.started_at || (r.params && r.params.started_at) || r.params && r.params._auto_topup_applied && r.params._auto_topup_applied.required_equity) ? (r.started_at || (r.params && r.params.started_at) || '') : '';
+          row.innerHTML = `<b>${r.run_id}</b> started: ${started}<br/><small>${JSON.stringify(r.params || r)}</small>
+            <div>
+              <button onclick="stopRun('${r.run_id}')">Stop</button>
+              <button onclick="statusRun('${r.run_id}')">Status</button>
+              <button onclick="viewLogs('${r.run_id}')">Logs</button>
+              <button onclick="downloadState('${r.run_id}')">Download State</button>
+            </div>`;
+          runsDiv.appendChild(row);
+        }
+      }
+
+      async function stopRun(run_id){
+        await fetch('/api/live_runs/stop', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({run_id})});
+        setTimeout(fetchRuns, 1500);
+      }
+
+      async function statusRun(run_id){
+        const res = await fetch('/api/live_runs/'+run_id+'/status');
+        const j = await res.json();
+        alert(JSON.stringify(j, null, 2));
+      }
+
+      let socket = null;
+      let currentLogRun = null;
+      function ensureSocket(){
+        if(socket) return socket;
+        socket = io();
+        socket.on('run_log', function(msg){
+          try{
+            const el = document.getElementById('logContent');
+            el.innerText += msg.line;
+            el.scrollTop = el.scrollHeight;
+          }catch(e){ console.error(e) }
+        });
+        socket.on('run_log_ended', function(msg){
+          const el = document.getElementById('logContent');
+          el.innerText += '\n--- LOG STREAM ENDED ---\n';
+        });
+        socket.on('run_log_subscribed', function(msg){ console.log('subscribed', msg) });
+        socket.on('run_log_unsubscribed', function(msg){ console.log('unsubscribed', msg) });
+        return socket;
+      }
+
+      async function viewLogs(run_id){
+        const panel = document.getElementById('logPanel');
+        const content = document.getElementById('logContent');
+        content.innerText = '';
+        panel.style.display = 'block';
+        const s = ensureSocket();
+        currentLogRun = run_id;
+        s.emit('subscribe_run_logs', { run_id });
+      }
+
+      document.getElementById('unsubLogBtn').addEventListener('click', function(){
+        if(!currentLogRun || !socket) return;
+        socket.emit('unsubscribe_run_logs', { run_id: currentLogRun });
+      });
+      document.getElementById('closeLogBtn').addEventListener('click', function(){
+        if(currentLogRun && socket) socket.emit('unsubscribe_run_logs', { run_id: currentLogRun });
+        document.getElementById('logPanel').style.display = 'none';
+        currentLogRun = null;
+      });
+
+      async function downloadState(run_id){
+        window.location.href = '/api/live_runs/'+run_id+'/state';
+      }
+
+      document.getElementById('startBtn').addEventListener('click', async ()=>{
+        const symbols = document.getElementById('symbols').value.split(',').map(s=>s.trim()).filter(Boolean);
+        const timeframes = document.getElementById('timeframes').value.split(',').map(s=>s.trim()).filter(Boolean);
+        const strategy = document.getElementById('strategy').value;
+        const initial_equity = document.getElementById('initial_equity').value || undefined;
+        const leverage = parseInt(document.getElementById('leverage').value || '50');
+        const auto_topup = document.getElementById('auto_topup').value === 'true';
+        const concurrent_trades = parseInt(document.getElementById('concurrent_trades').value || '1');
+        const payload = { symbols: symbols.length===1?symbols[0]:symbols, timeframes, strategy, initial_equity, leverage, auto_topup, concurrent_trades };
+        const res = await fetch('/api/live_runs/start', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+        const j = await res.json();
+        if(j.status==='ok'){
+          alert('Started: '+j.run.run_id);
+          setTimeout(fetchRuns, 1000);
+        } else {
+          alert('Error: '+JSON.stringify(j));
+        }
+      });
+
+      fetchRuns();
+      setInterval(fetchRuns, 5000);
+    </script>
+  </body>
+</html>

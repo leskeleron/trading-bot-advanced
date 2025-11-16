@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard PnL Detallado - Futuros Binance</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@1.2.1/dist/chartjs-plugin-zoom.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #fff;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            color: #00ff88;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+        }
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .summary-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+        .summary-card label {
+            display: block;
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+        .summary-card .value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #00ff88;
+        }
+        .summary-card .value.negative {
+            color: #ff4444;
+        }
+        .update-time {
+            font-size: 0.85em;
+            opacity: 0.7;
+            margin-top: 10px;
+        }
+        .controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            border: 1px solid rgba(0, 255, 136, 0.2);
+        }
+        .control-group {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .control-group label {
+            font-size: 0.85em;
+            opacity: 0.85;
+            font-weight: 500;
+        }
+        .control-group select,
+        .control-group input {
+            padding: 6px 8px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            background: rgba(15, 12, 41, 0.8);
+            color: #fff;
+            font-size: 0.85em;
+            cursor: pointer;
+        }
+        .control-group select:focus,
+        .control-group input:focus {
+            outline: none;
+            border-color: #00ff88;
+            box-shadow: 0 0 8px rgba(0, 255, 136, 0.3);
+        }
+        .btn {
+            background: #00ff88;
+            color: #0f0c29;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.85em;
+            transition: all 0.3s ease;
+        }
+        .btn:hover {
+            background: #00dd77;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.5);
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+        .btn.secondary {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+            border: 1px solid #00ff88;
+        }
+        .btn.secondary:hover {
+            background: rgba(0, 255, 136, 0.3);
+        }
+        .main-chart {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+        }
+        .main-chart h2 {
+            margin-bottom: 20px;
+            color: #00ff88;
+            font-size: 1.5em;
+        }
+        .main-chart p {
+            font-size: 0.85em;
+            opacity: 0.7;
+            margin-bottom: 10px;
+        }
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .pair-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+        }
+        .pair-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .pair-card:hover {
+            border-color: rgba(0, 255, 136, 0.6);
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.2);
+        }
+        .pair-card.alert-threshold {
+            border-color: #ff9900;
+            background: rgba(255, 153, 0, 0.1);
+        }
+        .pair-card h3 {
+            color: #00ff88;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+        .pair-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(0, 255, 136, 0.2);
+            font-size: 0.95em;
+        }
+        .pair-info .label {
+            opacity: 0.8;
+        }
+        .pair-info .value {
+            font-weight: bold;
+            color: #00ff88;
+        }
+        .pair-info .value.negative {
+            color: #ff4444;
+        }
+        .pair-chart {
+            position: relative;
+            height: 200px;
+            margin-top: 12px;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.2em;
+            color: #00ff88;
+        }
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(0, 255, 136, 0.3);
+            border-top-color: #00ff88;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+            opacity: 0.7;
+            border-top: 1px solid rgba(0, 255, 136, 0.2);
+            font-size: 0.9em;
+        }
+        .alert-banner {
+            background: rgba(255, 68, 68, 0.2);
+            border: 1px solid #ff4444;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin: 10px 0;
+            color: #ff8888;
+            font-size: 0.9em;
+            display: none;
+        }
+        .alert-banner.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Dashboard PnL Detallado</h1>
+            <p>Monitoreo en tiempo real de futuros Binance</p>
+            <div id="alertBanner" class="alert-banner"></div>
+            <div class="summary">
+                <div class="summary-card">
+                    <label>PnL Total</label>
+                    <div class="value" id="totalPnL">-</div>
+                    <div class="update-time" id="updateTime">-</div>
+                </div>
+                <div class="summary-card">
+                    <label>Pares Positivos</label>
+                    <div class="value" id="positivePairs">-</div>
+                </div>
+                <div class="summary-card">
+                    <label>Pares Negativos</label>
+                    <div class="value" id="negativePairs">-</div>
+                </div>
+                <div class="summary-card">
+                    <label>PnL% Promedio</label>
+                    <div class="value" id="avgPnLPercent">-</div>
+                </div>
+            </div>
+            <div class="controls">
+                <div class="control-group">
+                    <label>Top</label>
+                    <select id="topSelect">
+                        <option value="0">Todos</option>
+                        <option value="5">Top 5</option>
+                        <option value="10" selected>Top 10</option>
+                        <option value="20">Top 20</option>
+                    </select>
+                </div>
+                <!-- Puntos controls removed as requested -->
+                <div class="control-group">
+                    <label>Threshold %</label>
+                    <input id="thresholdInput" type="number" min="-100" max="100" value="-50" step="5" />
+                </div>
+                <div class="control-group">
+                    <label style="display:flex;align-items:center;gap:8px"><input id="showPointsInput" type="checkbox" /> Mostrar puntos</label>
+                </div>
+                <div class="control-group">
+                    <label style="display:flex;align-items:center;gap:8px"><input id="showLinesInput" type="checkbox" checked /> Mostrar líneas</label>
+                </div>
+                <div class="control-group">
+                    <label style="display:flex;align-items:center;gap:8px"><input id="showTotalInput" type="checkbox" checked /> Mostrar total</label>
+                </div>
+                <div class="control-group">
+                    <label style="display:flex;align-items:center;gap:8px">Suavizado (MA)</label>
+                    <input id="smoothWindow" type="range" min="1" max="15" value="1" style="width:120px;" />
+                    <span id="smoothValue" style="min-width:34px;text-align:right;display:inline-block">1</span>
+                </div>
+                <button class="btn" onclick="refreshData()">🔄 Refrescar</button>
+                <button class="btn secondary" onclick="triggerSnapshot()">📸 Snapshot</button>
+                <button class="btn secondary" onclick="exportCSV()">📥 CSV</button>
+            </div>
+        </header>
+
+        <div class="main-chart" id="totalChartCard">
+            <div class="chart-header">
+                <div>
+                    <h2>Evolución de PnL Total</h2>
+                    <p>Scroll para zoom | Clic derecho para restaurar</p>
+                </div>
+                <button class="btn secondary" onclick="downloadChartImage('totalChart', 'total_pnl.png')" title="Descargar PNG">💾 PNG</button>
+            </div>
+            <div id="totalChart" style="height: 300px;position:relative;">
+                <div class="loading"><span class="spinner"></span> Cargando...</div>
+            </div>
+        </div>
+
+        <h2 style="margin: 30px 0 20px 0; color: #00ff88;">Progreso por Par</h2>
+        <div class="pair-grid" id="pairGrid">
+            <div class="loading"><span class="spinner"></span> Cargando datos...</div>
+        </div>
+
+        <h2 style="margin: 30px 0 20px 0; color: #00ff88;">Scan Live (Estrategia)</h2>
+        <div class="main-chart" id="scanPanel">
+            <div class="chart-header">
+                <div>
+                    <h2>Escaneo en vivo: estrategia aplicada a pares/TFs</h2>
+                    <p>Inicia un escaneo background y visualiza los pares/TFs más rentables</p>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <select id="tfSelect" multiple style="min-width:160px;padding:6px;border-radius:4px;background:rgba(15,12,41,0.8);border:1px solid rgba(0,255,136,0.2);color:#fff;">
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h" selected>1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                    </select>
+                    <input id="maxSymbols" type="number" placeholder="max symbols (0=all)" style="width:140px;padding:6px;border-radius:4px;background:rgba(15,12,41,0.8);border:1px solid rgba(0,255,136,0.2);color:#fff;" />
+                    <input id="throttleSec" type="number" value="0.5" step="0.1" style="width:100px;padding:6px;border-radius:4px;background:rgba(15,12,41,0.8);border:1px solid rgba(0,255,136,0.2);color:#fff;" />
+                    <button class="btn" id="startScanBtn" onclick="startScan()">▶ Iniciar Scan</button>
+                    <button class="btn secondary" id="stopScanBtn" onclick="stopScan()">■ Detener</button>
+                </div>
+            </div>
+            <div style="margin-top:12px;display:flex;gap:12px;align-items:center;">
+                <div style="flex:1">
+                    <input id="useAtr" type="checkbox" checked /> Usar ATR exits
+                    &nbsp;&nbsp; Position %: <input id="posPct" type="number" value="0.01" step="0.01" style="width:80px" />
+                </div>
+                <div style="text-align:right">Estado del scan: <span id="scanStatus">Idle</span></div>
+            </div>
+            <div style="margin-top:12px;">
+                <h3 style="color:#00ff88;margin-bottom:8px;">Top resultados</h3>
+                <div id="scanResults" style="max-height:360px;overflow:auto;padding:8px;background:rgba(0,0,0,0.08);border-radius:6px;"></div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Actualización automática cada 60 segundos | Última actualización: <span id="lastUpdate">-</span></p>
+            <p style="margin-top:10px;opacity:0.5;">Las preferencias se guardan automáticamente en localStorage</p>
+        </div>
+    </div>
+
+    <script>
+        let chartsMap = {};
+        let pnlHistory = [];
+        let autoRefreshInterval = null;
+
+        // LocalStorage persistence (top, threshold, showPoints, showLines, showTotal, smoothing)
+        function savePreferences() {
+            const prefs = {
+                top: document.getElementById('topSelect').value,
+                threshold: document.getElementById('thresholdInput').value,
+                showPoints: document.getElementById('showPointsInput').checked,
+                showLines: document.getElementById('showLinesInput').checked,
+                showTotal: document.getElementById('showTotalInput').checked,
+                smoothWindow: document.getElementById('smoothWindow').value
+            };
+            localStorage.setItem('dashboardPrefs', JSON.stringify(prefs));
+        }
+
+        function loadPreferences() {
+            const saved = localStorage.getItem('dashboardPrefs');
+            if (saved) {
+                try {
+                    const prefs = JSON.parse(saved);
+                    if (prefs.top !== undefined) document.getElementById('topSelect').value = prefs.top;
+                    if (prefs.threshold !== undefined) document.getElementById('thresholdInput').value = prefs.threshold;
+                    if (prefs.showPoints !== undefined) document.getElementById('showPointsInput').checked = !!prefs.showPoints;
+                    if (prefs.showLines !== undefined) document.getElementById('showLinesInput').checked = !!prefs.showLines;
+                    if (prefs.showTotal !== undefined) document.getElementById('showTotalInput').checked = !!prefs.showTotal;
+                    if (prefs.smoothWindow !== undefined) {
+                        document.getElementById('smoothWindow').value = prefs.smoothWindow;
+                        document.getElementById('smoothValue').textContent = prefs.smoothWindow;
+                    }
+                } catch (e) {
+                    console.warn('Error loading preferences:', e);
+                }
+            }
+        }
+
+        // Add change listeners to save preferences
+        document.addEventListener('DOMContentLoaded', function() {
+            loadPreferences();
+            ['topSelect', 'thresholdInput', 'showPointsInput', 'showLinesInput', 'showTotalInput', 'smoothWindow'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('change', () => { savePreferences(); refreshData(); });
+                }
+            });
+            // slider needs input event to update label
+            const smoothSlider = document.getElementById('smoothWindow');
+            if (smoothSlider) {
+                smoothSlider.addEventListener('input', (e) => {
+                    document.getElementById('smoothValue').textContent = e.target.value;
+                });
+            }
+            refreshData();
+            // Auto-refresh every 60s (reduced frequency to lower server load)
+            autoRefreshInterval = setInterval(refreshData, 60000);
+        });
+
+        async function fetchData() {
+            const top = document.getElementById('topSelect').value;
+            const url = `/api/pnl_history?top=${encodeURIComponent(top)}`;
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Failed to fetch data');
+                return await response.json();
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                showAlert('Error al cargar datos: ' + error.message);
+                return null;
+            }
+        }
+
+        function showAlert(message) {
+            const banner = document.getElementById('alertBanner');
+            banner.textContent = '⚠️ ' + message;
+            banner.classList.add('show');
+            setTimeout(() => banner.classList.remove('show'), 5000);
+        }
+
+        function updateDashboard(data) {
+            if (!data || !data.pairs) return;
+
+            const totalPnL = data.total || 0;
+            const totalPnLEl = document.getElementById('totalPnL');
+            totalPnLEl.textContent = totalPnL.toFixed(2);
+            totalPnLEl.className = totalPnL >= 0 ? 'value' : 'value negative';
+
+            const positiveCount = data.pairs.filter(p => p.pnl >= 0).length;
+            const negativeCount = data.pairs.length - positiveCount;
+            document.getElementById('positivePairs').textContent = positiveCount;
+            document.getElementById('negativePairs').textContent = negativeCount;
+            
+            // Calc avg PnL%
+            const avgPercent = data.pairs.length > 0 
+                ? data.pairs.reduce((sum, p) => sum + (p.pnl_percent || 0), 0) / data.pairs.length 
+                : 0;
+            const avgEl = document.getElementById('avgPnLPercent');
+            avgEl.textContent = avgPercent.toFixed(2) + '%';
+            avgEl.className = avgPercent >= 0 ? 'value' : 'value negative';
+            
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('es-ES');
+
+            // Show/hide total chart based on preference
+            const showTotal = document.getElementById('showTotalInput') ? document.getElementById('showTotalInput').checked : true;
+            const totalCard = document.getElementById('totalChartCard');
+            if (showTotal) {
+                if (totalCard) totalCard.style.display = '';
+                if (pnlHistory && pnlHistory.length > 0) updateTotalChart();
+            } else {
+                if (totalCard) totalCard.style.display = 'none';
+            }
+
+            const grid = document.getElementById('pairGrid');
+            grid.innerHTML = '';
+
+            const threshold = parseFloat(document.getElementById('thresholdInput').value);
+
+            data.pairs.forEach(pair => {
+                const card = createPairCard(pair, threshold);
+                grid.appendChild(card);
+            });
+        }
+
+        function createPairCard(pair, threshold) {
+            const card = document.createElement('div');
+            card.className = 'pair-card';
+            
+            const pnl = pair.pnl || 0;
+            const pnlPercent = pair.pnl_percent || 0;
+            const pnlClass = pnl >= 0 ? '' : 'negative';
+            
+            // Alert if below threshold
+            if (pnlPercent < threshold) {
+                card.classList.add('alert-threshold');
+            }
+            
+            card.innerHTML = `
+                <h3>${pair.symbol}</h3>
+                <div style="position:absolute;right:12px;top:12px;display:flex;gap:8px;">
+                    <button class="btn secondary" style="padding:6px 8px;font-size:0.8em" onclick="resetPairZoom('${pair.symbol}')">🔁</button>
+                    <button class="btn secondary" style="padding:6px 8px;font-size:0.8em" onclick="downloadPairPNG('${pair.symbol}')">💾</button>
+                </div>
+                <div class="pair-info">
+                    <span class="label">PnL:</span>
+                    <span class="value ${pnlClass}">${pnl.toFixed(4)}</span>
+                </div>
+                <div class="pair-info">
+                    <span class="label">%:</span>
+                    <span class="value ${pnlClass}">${pnlPercent.toFixed(2)}%</span>
+                </div>
+                <div class="pair-info">
+                    <span class="label">Winrate:</span>
+                    <span class="value ${pnlClass}">${(pair.winrate || 0).toFixed(1)}% (${pair.trade_count || 0} trades)</span>
+                </div>
+                <div class="pair-info">
+                    <span class="label">Avg Win / Avg Loss:</span>
+                    <span class="value ${pnlClass}">${(pair.avg_win || 0).toFixed(4)} / ${(pair.avg_loss || 0).toFixed(4)}</span>
+                </div>
+                <div class="pair-chart">
+                    <canvas id="chart-${pair.symbol}"></canvas>
+                </div>
+            `;
+            
+            setTimeout(() => createPairChart(pair), 100);
+            return card;
+        }
+
+        function createPairChart(pair) {
+            const canvasId = `chart-${pair.symbol}`;
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+
+            const ctx = canvas.getContext('2d');
+            const color = pair.pnl >= 0 ? 'rgba(0, 255, 136, 1)' : 'rgba(255, 68, 68, 1)';
+            const bgColor = pair.pnl >= 0 ? 'rgba(0, 255, 136, 0.1)' : 'rgba(255, 68, 68, 0.1)';
+
+            if (chartsMap[pair.symbol]) {
+                chartsMap[pair.symbol].destroy();
+            }
+
+            // Use preferences
+            const showPoints = document.getElementById('showPointsInput') ? document.getElementById('showPointsInput').checked : true;
+            const showLines = document.getElementById('showLinesInput') ? document.getElementById('showLinesInput').checked : true;
+            const smoothWindow = parseInt(document.getElementById('smoothWindow') ? document.getElementById('smoothWindow').value : 1, 10) || 1;
+
+            // helper: moving average smoothing
+            function movingAverage(arr, window) {
+                if (!arr || arr.length === 0) return arr;
+                if (window <= 1) return arr.slice();
+                const out = [];
+                for (let i = 0; i < arr.length; i++) {
+                    let start = Math.max(0, i - window + 1);
+                    let sum = 0;
+                    let count = 0;
+                    for (let j = start; j <= i; j++) {
+                        const v = parseFloat(arr[j]);
+                        if (!isNaN(v)) { sum += v; count++; }
+                    }
+                    out.push(count > 0 ? sum / count : 0);
+                }
+                return out;
+            }
+
+            chartsMap[pair.symbol] = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: pair.history_timestamps && pair.history_timestamps.length ? pair.history_timestamps : ['sin datos'],
+                    datasets: [{
+                        label: pair.symbol,
+                        data: (pair.history_values && pair.history_values.length ? (smoothWindow>1 ? movingAverage(pair.history_values, smoothWindow) : pair.history_values) : [pair.pnl]),
+                        borderColor: color,
+                        backgroundColor: bgColor,
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.6,
+                        cubicInterpolationMode: 'monotone',
+                        pointRadius: showPoints ? 4 : 0,
+                        pointHoverRadius: 6,
+                        borderWidth: 3,
+                        spanGaps: true,
+                        pointBackgroundColor: color,
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 1,
+                        showLine: showLines
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 300 },
+                    plugins: {
+                        legend: { display: false },
+                        zoom: {
+                            zoom: {
+                                wheel: { enabled: true, speed: 0.1 },
+                                pinch: { enabled: true },
+                                mode: 'xy'
+                            },
+                            pan: {
+                                enabled: true,
+                                mode: 'xy'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.85)',
+                            titleColor: '#fff',
+                            bodyColor: '#fff',
+                            borderColor: color,
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        x: { display: true, ticks: { color: 'rgba(255,255,255,0.6)' }, grid: { color: 'rgba(255,255,255,0.03)' } },
+                        y: {
+                            ticks: { color: 'rgba(255, 255, 255, 0.8)' },
+                            grid: { color: 'rgba(0, 255, 136, 0.06)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateTotalChart() {
+            const chartContainer = document.getElementById('totalChart');
+            let canvas = chartContainer.querySelector('canvas');
+            
+            if (!canvas) {
+                canvas = document.createElement('canvas');
+                chartContainer.innerHTML = '';
+                chartContainer.appendChild(canvas);
+            }
+
+            const ctx = canvas.getContext('2d');
+            
+            if (chartsMap['total']) {
+                chartsMap['total'].destroy();
+            }
+
+            const timestamps = pnlHistory.map((h, i) => h.time ? h.time.substring(11, 16) : `T${i}`);
+            const totals = pnlHistory.map(h => h.total);
+
+            chartsMap['total'] = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: timestamps,
+                    datasets: [{
+                        label: 'PnL Total',
+                        data: totals,
+                        borderColor: 'rgba(0, 255, 136, 1)',
+                        backgroundColor: 'rgba(0, 255, 136, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.6,
+                        cubicInterpolationMode: 'monotone',
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        borderWidth: 3,
+                        spanGaps: true,
+                        pointBackgroundColor: 'rgba(0, 255, 136, 1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: true },
+                        zoom: {
+                            zoom: {
+                                wheel: { enabled: true, speed: 0.1 },
+                                pinch: { enabled: true },
+                                mode: 'xy'
+                            },
+                            pan: {
+                                enabled: true,
+                                mode: 'xy'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            titleColor: '#fff',
+                            bodyColor: '#fff'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: { color: 'rgba(255, 255, 255, 0.7)' },
+                            grid: { color: 'rgba(0, 255, 136, 0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        async function refreshData() {
+            const data = await fetchData();
+            if (data) {
+                pnlHistory = data.history || [];
+                updateDashboard(data);
+            }
+        }
+
+        async function triggerSnapshot() {
+            const btn = event.target;
+            btn.disabled = true;
+            btn.textContent = '⏳ Guardando...';
+            try {
+                const res = await fetch('/api/trigger_snapshot', { method: 'POST' });
+                const j = await res.json();
+                if (j.status === 'ok') {
+                    showAlert('✅ Snapshot guardado correctamente');
+                    setTimeout(() => { refreshData(); }, 500);
+                } else {
+                    showAlert('❌ Error: ' + (j.error || 'Error desconocido'));
+                }
+            } catch (e) {
+                showAlert('❌ Error de conexión: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '📸 Snapshot';
+            }
+        }
+
+        async function exportCSV() {
+            const top = document.getElementById('topSelect').value;
+            const url = `/api/export_csv_filtered?top=${encodeURIComponent(top)}`;
+            try {
+                window.location.href = url;
+                showAlert('✅ CSV descargado');
+            } catch (e) {
+                showAlert('❌ Error al descargar CSV: ' + e.message);
+            }
+        }
+
+        async function downloadChartImage(containerId, filename) {
+            try {
+                const canvas = document.querySelector(`#${containerId} canvas`);
+                if (!canvas) {
+                    showAlert('⚠️ Gráfico no encontrado');
+                    return;
+                }
+                const link = document.createElement('a');
+                link.href = canvas.toDataURL('image/png');
+                link.download = filename;
+                link.click();
+                showAlert('✅ PNG descargado');
+            } catch (e) {
+                showAlert('❌ Error al descargar PNG: ' + e.message);
+            }
+        }
+
+        // Download per-pair PNG
+        function downloadPairPNG(symbol) {
+            try {
+                const canvas = document.getElementById(`chart-${symbol}`);
+                if (!canvas) { showAlert('⚠️ Canvas no encontrado'); return; }
+                const link = document.createElement('a');
+                link.href = canvas.toDataURL('image/png');
+                link.download = `${symbol}_pnl.png`;
+                link.click();
+                showAlert('✅ PNG descargado: ' + symbol);
+            } catch (e) {
+                showAlert('❌ Error al descargar PNG: ' + e.message);
+            }
+        }
+
+        // Reset zoom for a pair chart
+        function resetPairZoom(symbol) {
+            try {
+                const ch = chartsMap[symbol];
+                if (ch && ch.resetZoom) ch.resetZoom();
+            } catch (e) {
+                console.warn('reset zoom error', e);
+            }
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+            Object.values(chartsMap).forEach(c => c && c.destroy());
+        });
+
+        // --- Scan Live functions ---
+        async function startScan() {
+            const tfs = Array.from(document.getElementById('tfSelect').selectedOptions).map(o => o.value);
+            const maxSymbols = parseInt(document.getElementById('maxSymbols').value) || 0;
+            const throttle = parseFloat(document.getElementById('throttleSec').value) || 0.5;
+            const useAtr = document.getElementById('useAtr').checked;
+            const posPct = parseFloat(document.getElementById('posPct').value) || 0.01;
+            document.getElementById('scanStatus').textContent = 'Starting...';
+            const body = { symbols_csv: '', timeframes: tfs, start_scan: true, use_atr_exits: useAtr, position_size_pct: posPct, throttle_sec: throttle };
+            if (maxSymbols > 0) body.max_symbols = maxSymbols;
+            try {
+                const res = await fetch('/api/sim_bulk_run', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+                const j = await res.json();
+                if (j.status === 'ok' || j.started_at) {
+                    document.getElementById('scanStatus').textContent = 'Running';
+                    pollScanStatus();
+                    pollScanResults();
+                } else if (j.status === 'error') {
+                    showAlert('Scan error: ' + (j.error||JSON.stringify(j)));
+                    document.getElementById('scanStatus').textContent = 'Error';
+                } else {
+                    document.getElementById('scanStatus').textContent = 'Started';
+                }
+            } catch (e) {
+                showAlert('Error starting scan: ' + e.message);
+            }
+        }
+
+        async function stopScan() {
+            try {
+                await fetch('/api/stop_scan', { method: 'POST' });
+                document.getElementById('scanStatus').textContent = 'Stopping';
+            } catch (e) {
+                console.warn('stop scan error', e);
+            }
+        }
+
+        let scanStatusInterval = null;
+        let scanResultsInterval = null;
+        function pollScanStatus() {
+            if (scanStatusInterval) clearInterval(scanStatusInterval);
+            scanStatusInterval = setInterval(async () => {
+                try {
+                    const r = await fetch('/api/scan_status');
+                    const j = await r.json();
+                    if (j.status === 'ok') {
+                        const st = j.scan_state;
+                        document.getElementById('scanStatus').textContent = st.running ? `Running (${st.completed}/${st.total_tasks})` : 'Idle';
+                        if (!st.running) {
+                            clearInterval(scanStatusInterval);
+                        }
+                    }
+                } catch (e) { console.warn(e); }
+            }, 60000);
+        }
+
+        function pollScanResults() {
+            if (scanResultsInterval) clearInterval(scanResultsInterval);
+            scanResultsInterval = setInterval(fetchScanResults, 60000);
+            fetchScanResults();
+        }
+
+        async function fetchScanResults() {
+            try {
+                const r = await fetch('/api/scan_results?last=200');
+                const j = await r.json();
+                if (j.status === 'ok') {
+                    const container = document.getElementById('scanResults');
+                    container.innerHTML = '';
+                    const results = j.results || [];
+                    // display top 50
+                    const top = results.slice(0, 50);
+                    top.forEach(it => {
+                        const el = document.createElement('div');
+                        el.style.padding = '6px 8px';
+                        el.style.borderBottom = '1px solid rgba(255,255,255,0.03)';
+                        const pnl = it.result ? it.result.total_pnl : (it.error ? 'err' : '-');
+                        el.innerHTML = `<strong>${it.symbol} ${it.timeframe}</strong> — PnL: <span style="color:${(pnl>0)?'#0f0':'#f55'}">${(typeof pnl==='number')?pnl.toFixed(2):pnl}</span>`;
+                        container.appendChild(el);
+                    });
+                }
+            } catch (e) { console.warn('fetchScanResults', e); }
+        }
+    </script>
+</body>
+</html>

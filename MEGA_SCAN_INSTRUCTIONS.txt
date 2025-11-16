@@ -1,0 +1,89 @@
+╔════════════════════════════════════════════════════════════════════════════════╗
+║                      MEGA-SCAN LANZADO EXITOSAMENTE                            ║
+╚════════════════════════════════════════════════════════════════════════════════╝
+
+ESTADO DEL SCAN
+===============
+✓ Mega-scan iniciado: 2025-11-14T03:22:39Z
+✓ Scope: Todos los pares USDT × Todas las timeframes [1m, 5m, 15m, 1h, 4h, 1d]
+✓ Estrategia: strategy_weighted (con ATR exits)
+✓ Max workers: 6 (paralelismo)
+✓ Throttle: 0.5s (rate limit)
+✓ Cache TTL: 3600s (klines)
+
+UBICACIONES IMPORTANTES
+=======================
+- Resultados:      data/sim_scan_results.jsonl (línea a línea, JSON)
+- Estado persistente: data/scan_state.json (se actualiza cada 5s)
+- Log:             data/mega_scan.log
+- Cache de klines: data/klines_cache/ (para no re-descargar)
+
+MONITOREAR EL PROGRESO
+======================
+En UNA NUEVA terminal, ejecutar:
+
+1. Ver estado actual (una sola vez):
+   python -c "import json,os; s=json.load(open('data/scan_state.json')); print('Running:', s['running'], '| Completados:', s['completed'], '/', s['total_tasks'], '| Progreso:', round(s['progress']*100, 1), '%')"
+
+2. Monitor con actualizaciones cada 5 segundos (recomendado):
+   PowerShell:
+   while(1) {
+     $s = (Get-Content data/scan_state.json | ConvertFrom-Json)
+     Clear-Host
+     Write-Host "MEGA-SCAN MONITOR" -ForegroundColor Green
+     Write-Host "Completados: $($s.completed)/$($s.total_tasks) - Progreso: $([math]::Round($s.progress*100, 1))%"
+     Write-Host "Actual: $($s.current.symbol) $($s.current.timeframe)"
+     Start-Sleep 5
+   }
+
+3. Ver últimos resultados:
+   python -c "import json; lines=open('data/sim_scan_results.jsonl').readlines(); [print(json.loads(l)['symbol'], json.loads(l).get('result',{}).get('total_pnl','err')) for l in lines[-10:] if l.strip()]"
+
+4. Contar resultados guardados:
+   (Get-Content data/sim_scan_results.jsonl | Measure-Object -Line).Lines
+
+CUANDO TERMINE EL SCAN
+======================
+Ejecutar:
+  python analyze_scan_results.py
+
+Esto producirá un reporte detallado con:
+- TOP 20 pares por PnL
+- TOP 15 pares por Winrate
+- TOP 20 pares agregados (suma de todas las TFs)
+- Estadísticas globales (total PnL, trades, winrate)
+
+DURACION ESTIMADA
+=================
+- ~200-400 pares USDT (dependiendo del mercado)
+- × 6 timeframes
+- = 1200-2400 tareas totales
+- @ 0.5s throttle + ~1-2s per fetch/backtest
+- = 30-120 minutos aproximadamente (con 6 workers en paralelo)
+
+PAUSAR/DETENER EL SCAN
+======================
+Si necesitas detener el scan:
+  python -c "import scan_engine; scan_engine.stop_scan(); print('Scan detenido')"
+
+El progreso hasta ese momento se guardará en data/sim_scan_results.jsonl
+
+VER RESULTADOS EN DASHBOARD (OPCIONAL)
+======================================
+Si Flask está corriendo:
+  1. Abrir: http://127.0.0.1:5000/dashboard_detailed
+  2. Desplazarse a sección "Scan Live" (parte inferior)
+  3. Verificar endpoint GET /api/scan_summary?last=200 para vista agregada
+
+PRÓXIMOS PASOS
+==============
+Este mega-scan proporcionará:
+- Pares/TFs más rentables (para enfocarse en éstos)
+- Análisis de winrate por par/TF
+- Base de datos de backtests para futuros análisis
+- Benchmark de la estrategia "Weighted Strategy v1"
+
+═══════════════════════════════════════════════════════════════════════════════════
+Nota: El scan está corriendo en background y puede tardar 30-120 minutos.
+Usa los comandos de monitoreo arriba para ver el progreso sin interrumpir el scan.
+═══════════════════════════════════════════════════════════════════════════════════

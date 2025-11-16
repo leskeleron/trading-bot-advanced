@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard Timeframes - Análisis Completo en Vivo</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container { max-width: 1600px; margin: 0 auto; }
+        
+        h1 { 
+            color: white; 
+            text-align: center; 
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-box {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        
+        .stat-box .label { color: #666; font-size: 12px; font-weight: bold; margin-bottom: 5px; }
+        .stat-box .value { font-size: 32px; font-weight: bold; }
+        
+        .stat-box.positive .value { color: #27ae60; }
+        .stat-box.negative .value { color: #e74c3c; }
+        .stat-box.neutral .value { color: #3498db; }
+        
+        /* Progress */
+        .progress-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 40px;
+            background: #ecf0f1;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+            width: 0%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            transition: width 0.3s;
+        }
+        
+        .progress-text { display: flex; justify-content: space-between; font-size: 12px; color: #666; }
+        
+        /* Timeframe Tabs */
+        .timeframe-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+        
+        .tab-btn {
+            padding: 10px 20px;
+            border: 2px solid #bdc3c7;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+        
+        .tab-btn:hover { background: #ecf0f1; }
+        .tab-btn.active {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+        
+        /* Timeframe Content */
+        .timeframe-content {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+        
+        .tf-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 15px;
+        }
+        
+        .tf-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .tf-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .tf-stat {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border-left: 4px solid #3498db;
+        }
+        
+        .tf-stat .label { color: #7f8c8d; font-size: 11px; font-weight: bold; }
+        .tf-stat .value { font-size: 24px; font-weight: bold; margin-top: 5px; }
+        
+        .tf-stat.positive .value { color: #27ae60; }
+        .tf-stat.negative .value { color: #e74c3c; }
+        
+        /* Table */
+        .pairs-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .pairs-table thead {
+            background: #34495e;
+            color: white;
+        }
+        
+        .pairs-table th {
+            padding: 15px;
+            text-align: left;
+            font-weight: bold;
+            border-bottom: 2px solid #2c3e50;
+        }
+        
+        .pairs-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        
+        .pairs-table tbody tr:hover { background: #f8f9fa; }
+        
+        .rank { color: #3498db; font-weight: bold; font-size: 18px; }
+        
+        .pair-name {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .pnl-value {
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .pnl-positive { color: #27ae60; }
+        .pnl-negative { color: #e74c3c; }
+        
+        .winrate {
+            background: #e8f8f5;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        
+        .winrate.high { background: #d5f4e6; color: #27ae60; }
+        .winrate.low { background: #fadbd8; color: #e74c3c; }
+        
+        .empty-msg {
+            text-align: center;
+            padding: 40px;
+            color: #95a5a6;
+            font-size: 16px;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .refresh-info {
+            color: #7f8c8d;
+            font-size: 12px;
+            text-align: right;
+            margin-top: 10px;
+        }
+        
+        @media (max-width: 1200px) {
+            .tf-stats { grid-template-columns: repeat(2, 1fr); }
+        }
+        
+        @media (max-width: 768px) {
+            .timeframe-tabs { flex-direction: column; }
+            .tab-btn { width: 100%; }
+            .tf-stats { grid-template-columns: 1fr; }
+            h1 { font-size: 1.8em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Dashboard Timeframes - Análisis Completo en Vivo</h1>
+        
+        <!-- Header Stats -->
+        <div class="header-stats">
+            <div class="stat-box positive">
+                <div class="label">TOTAL PnL GLOBAL</div>
+                <div class="value" id="total-pnl">0.00</div>
+            </div>
+            <div class="stat-box neutral">
+                <div class="label">PARES ESCANEADOS</div>
+                <div class="value" id="total-pairs">0</div>
+            </div>
+            <div class="stat-box neutral">
+                <div class="label">TRADES TOTALES</div>
+                <div class="value" id="total-trades">0</div>
+            </div>
+            <div class="stat-box neutral">
+                <div class="label">WINRATE PROMEDIO</div>
+                <div class="value" id="avg-winrate">0%</div>
+            </div>
+        </div>
+        
+        <!-- Progress Bar -->
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill">
+                    <span id="progress-pct">0%</span>
+                </div>
+            </div>
+            <div class="progress-text">
+                <span id="progress-status">Esperando datos...</span>
+                <span id="progress-eta">ETA: --</span>
+            </div>
+        </div>
+        
+        <!-- Timeframe Tabs -->
+        <div class="timeframe-tabs" id="timeframe-tabs">
+            <!-- Tabs will be generated here -->
+        </div>
+        
+        <!-- Timeframe Content -->
+        <div id="timeframe-content">
+            <!-- Content will be generated here -->
+        </div>
+    </div>
+
+    <script>
+        const TIMEFRAMES = ['1m', '5m', '15m', '1h', '4h', '1d'];
+        let allData = {};
+        let currentTF = '1h';
+        let updateInterval = null;
+        let pairHistories = {}; // symbol -> {timestamps:[], values:[]}
+        let refreshMs = 5000; // default refresh interval
+        
+        // Initialize tabs
+        function initTabs() {
+            const container = document.getElementById('timeframe-tabs');
+            container.innerHTML = '';
+            TIMEFRAMES.forEach(tf => {
+                const btn = document.createElement('button');
+                btn.className = `tab-btn ${tf === currentTF ? 'active' : ''}`;
+                btn.textContent = tf.toUpperCase();
+                btn.onclick = () => switchTimeframe(tf);
+                container.appendChild(btn);
+            });
+        }
+        
+        function switchTimeframe(tf) {
+            currentTF = tf;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            renderTimeframeContent();
+        }
+        
+        // Fetch and process data
+        async function updateData() {
+            try {
+                // Get scan status
+                const statusResp = await fetch('/api/scan_status');
+                const statusData = await statusResp.json();
+                if (statusData.status === 'ok' && statusData.scan_state) {
+                    const st = statusData.scan_state;
+                    const progress = st.progress || 0;
+                    document.getElementById('progress-fill').style.width = (progress * 100) + '%';
+                    document.getElementById('progress-pct').textContent = (progress * 100).toFixed(1) + '%';
+                    
+                    const completed = st.completed || 0;
+                    const total = st.total_tasks || 1;
+                    document.getElementById('progress-status').textContent = 
+                        `${completed}/${total} tareas - ${st.running ? '🔴 EN PROGRESO' : '✅ COMPLETADO'}`;
+                    
+                    if (st.running && completed > 0 && total > completed) {
+                        const elapsed = st.started_at ? 
+                            (new Date() - new Date(st.started_at.replace('Z', '+00:00'))) / 1000 : 0;
+                        const speed = completed / (elapsed || 1);
+                        const remaining = total - completed;
+                        const etaMin = remaining / (speed * 60);
+                        document.getElementById('progress-eta').textContent = 
+                            `ETA: ${etaMin.toFixed(0)} min`;
+                    }
+                }
+                
+                // Get pair progress (aggregated by timeframe)
+                const progResp = await fetch('/api/pair_progress');
+                const progData = await progResp.json();
+                
+                if (progData.status === 'ok' && progData.report) {
+                    allData = groupByTimeframe(progData.report.pairs || {});
+                    updateHeaderStats();
+                    renderTimeframeContent();
+                }
+            } catch (e) {
+                console.error('Update error:', e);
+            }
+        }
+        
+        function groupByTimeframe(pairsObj) {
+            const grouped = {};
+            TIMEFRAMES.forEach(tf => grouped[tf] = []);
+            
+            // Parse pairs object which has structure: {symbol: [series], ...}
+            // We need to infer timeframe from scan results
+            // Fallback: fetch from scan_summary which has symbol+timeframe
+            return grouped;
+        }
+        
+        // Better approach: use scan_summary which already has timeframe
+        async function updateDataBetter() {
+            try {
+                // Get scan status
+                const statusResp = await fetch('/api/scan_status');
+                const statusData = await statusResp.json();
+                if (statusData.status === 'ok' && statusData.scan_state) {
+                    const st = statusData.scan_state;
+                    const progress = st.progress || 0;
+                    document.getElementById('progress-fill').style.width = (progress * 100) + '%';
+                    document.getElementById('progress-pct').textContent = (progress * 100).toFixed(1) + '%';
+                    
+                    const completed = st.completed || 0;
+                    const total = st.total_tasks || 1;
+                    document.getElementById('progress-status').textContent = 
+                        `${completed}/${total} tareas - ${st.running ? '🔴 EN PROGRESO' : '✅ COMPLETADO'}`;
+                    
+                    if (st.running && completed > 0 && total > completed) {
+                        const elapsed = st.started_at ? 
+                            (new Date() - new Date(st.started_at.replace('Z', '+00:00'))) / 1000 : 0;
+                        const speed = completed / (elapsed || 1);
+                        const remaining = total - completed;
+                        const etaMin = remaining / (speed * 60);
+                        document.getElementById('progress-eta').textContent = 
+                            `ETA: ${etaMin.toFixed(0)} min`;
+                    }
+                }
+                
+                // Get scan summary (has symbol and timeframe)
+                    const summResp = await fetch('/api/scan_summary_by_timeframe?last=10000');
+                const summData = await summResp.json();
+                
+                if (summData.status === 'ok' && summData.summary) {
+                    allData = groupByTimeframeBetter(summData.by_timeframe);
+                    // Fetch recent per-pair histories for sparklines
+                    try {
+                        const topSymbols = [];
+                        Object.values(allData).forEach(arr=> arr.slice(0,50).forEach(i=> topSymbols.push(i.symbol)));
+                        const unique = [...new Set(topSymbols)].slice(0,200);
+                        const phResp = await fetch(`/api/pnl_history?points=100&pair_points=40&top=200`);
+                        const phData = await phResp.json();
+                        if (phData && phData.pairs) {
+                            pairHistories = {};
+                            phData.pairs.forEach(p=>{
+                                pairHistories[p.symbol] = {timestamps: p.history_timestamps || [], values: p.history_values || []};
+                            });
+                        }
+                    } catch (e) {
+                        console.warn('No pair histories:', e);
+                    }
+
+                    updateHeaderStats();
+                    renderTimeframeContent();
+                }
+            } catch (e) {
+                console.error('Update error:', e);
+            }
+        }
+        
+        function groupByTimeframeBetter(summary) {
+            const grouped = {};
+            TIMEFRAMES.forEach(tf => grouped[tf] = []);
+            
+            summary.forEach(item => {
+                const tf = item.timeframe;
+                if (grouped[tf]) {
+                    grouped[tf].push(item);
+                }
+            });
+            
+            // Sort each timeframe by PnL descending
+            Object.keys(grouped).forEach(tf => {
+                grouped[tf].sort((a, b) => ((b.total_pnl || 0) - (a.total_pnl || 0)));
+            });
+            
+            return grouped;
+        }
+        
+        function updateHeaderStats() {
+            let totalPnL = 0, totalTrades = 0, totalWins = 0, uniquePairs = new Set();
+            
+            Object.values(allData).forEach(tfItems => {
+                tfItems.forEach(item => {
+                    const pnl = item.total_pnl || 0;
+                    const trades = item.trades || 0;
+                    const winrate = item.winrate || 0;
+                    
+                    totalPnL += pnl;
+                    totalTrades += trades;
+                    totalWins += Math.round(trades * winrate / 100);
+                    uniquePairs.add(item.symbol);
+                });
+            });
+            
+            document.getElementById('total-pnl').textContent = totalPnL.toFixed(2);
+            document.getElementById('total-pnl').parentElement.className = 
+                `stat-box ${totalPnL >= 0 ? 'positive' : 'negative'}`;
+            
+            document.getElementById('total-pairs').textContent = uniquePairs.size;
+            document.getElementById('total-trades').textContent = totalTrades;
+            document.getElementById('avg-winrate').textContent = 
+                (totalTrades > 0 ? (totalWins / totalTrades * 100) : 0).toFixed(1) + '%';
+        }
+        
+        function renderTimeframeContent() {
+            const contentDiv = document.getElementById('timeframe-content');
+            const tfData = allData[currentTF] || [];
+            
+            if (!tfData || tfData.length === 0) {
+                contentDiv.innerHTML = `
+                    <div class="timeframe-content">
+                        <div class="empty-msg">
+                            ⏳ Sin datos para ${currentTF.toUpperCase()} aún...
+                            <br>Escaneo en progreso...
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Calculate stats for this timeframe
+            let tfTotalPnL = 0, tfTotalTrades = 0, tfWins = 0, tfLosses = 0;
+            tfData.forEach(item => {
+                const pnl = item.total_pnl || 0;
+                const trades = item.trades || 0;
+                const winrate = item.winrate || 0;
+                
+                tfTotalPnL += pnl;
+                tfTotalTrades += trades;
+                tfWins += Math.round(trades * winrate / 100);
+                tfLosses += Math.round(trades - (trades * winrate / 100));
+            });
+            
+            // Build table
+            let html = `
+                <div class="timeframe-content">
+                    <div class="tf-header">
+                        <div class="tf-title">⏰ ${currentTF.toUpperCase()}</div>
+                    </div>
+                    
+                    <div class="tf-stats">
+                        <div class="tf-stat ${tfTotalPnL >= 0 ? 'positive' : 'negative'}">
+                            <div class="label">PnL TOTAL</div>
+                            <div class="value">${tfTotalPnL >= 0 ? '+' : ''}${tfTotalPnL.toFixed(2)}</div>
+                        </div>
+                        <div class="tf-stat">
+                            <div class="label">TRADES</div>
+                            <div class="value">${tfTotalTrades}</div>
+                        </div>
+                        <div class="tf-stat positive">
+                            <div class="label">WINS / LOSSES</div>
+                            <div class="value">${tfWins} / ${tfLosses}</div>
+                        </div>
+                        <div class="tf-stat">
+                            <div class="label">WINRATE</div>
+                            <div class="value">${(tfTotalTrades > 0 ? (tfWins / tfTotalTrades * 100) : 0).toFixed(1)}%</div>
+                        </div>
+                    </div>
+                    
+                    <table class="pairs-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">🏆</th>
+                                <th>PAR</th>
+                                <th style="width: 140px;">TREND</th>
+                                <th style="width: 120px;">PnL</th>
+                                <th style="width: 80px;">TRADES</th>
+                                <th style="width: 100px;">WINRATE</th>
+                                <th style="width: 100px;">AVG WIN</th>
+                                <th style="width: 100px;">AVG LOSS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            tfData.slice(0, 50).forEach((item, idx) => {
+                const pnl = item.total_pnl || 0;
+                const trades = item.trades || 0;
+                const winrate = item.winrate || 0;
+                const wins = Math.round(trades * winrate / 100);
+                
+                const pnlClass = pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+                const wrClass = winrate >= 50 ? 'high' : 'low';
+                
+                // create a small canvas id for sparkline
+                const sparkId = `spark-${item.symbol.replace(/[^a-zA-Z0-9]/g, '')}`;
+                html += `
+                    <tr>
+                        <td class="rank">#${idx + 1}</td>
+                        <td class="pair-name">${item.symbol}</td>
+                        <td><canvas id="${sparkId}" width="120" height="40"></canvas></td>
+                        <td class="pnl-value ${pnlClass}">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}</td>
+                        <td>${trades}</td>
+                        <td><span class="winrate ${wrClass}">${winrate.toFixed(1)}%</span></td>
+                        <td class="pnl-positive">${(pnl / Math.max(1, wins)).toFixed(2)}</td>
+                        <td class="pnl-negative">${(pnl / Math.max(1, trades - wins)).toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+            
+            html += `
+                        </tbody>
+                    </table>
+                    <div class="refresh-info">
+                        ✅ Actualizado en vivo | Próxima actualización en 5 segundos
+                    </div>
+                </div>
+            `;
+            
+            contentDiv.innerHTML = html;
+
+            // After inserting HTML, draw sparklines for available pair histories
+            tfData.slice(0, 50).forEach((item)=>{
+                const id = `spark-${item.symbol.replace(/[^a-zA-Z0-9]/g, '')}`;
+                const ctx = document.getElementById(id);
+                if (!ctx) return;
+                const hist = pairHistories[item.symbol] || {timestamps: [], values: []};
+                const values = hist.values && hist.values.length ? hist.values.slice(-20) : [];
+                // draw small line chart
+                try {
+                    new Chart(ctx.getContext('2d'), {
+                        type: 'line',
+                        data: {
+                            labels: values.map((_, i) => i),
+                            datasets: [{
+                                data: values,
+                                borderColor: (item.total_pnl && item.total_pnl >=0) ? '#27ae60' : '#e74c3c',
+                                backgroundColor: 'rgba(0,0,0,0)',
+                                borderWidth: 1,
+                                pointRadius: 0
+                            }]
+                        },
+                        options: {
+                            animation: false,
+                            responsive: false,
+                            maintainAspectRatio: false,
+                            scales: { x: { display: false }, y: { display: false } },
+                            plugins: { legend: { display: false }, tooltip: { enabled: false } }
+                        }
+                    });
+                } catch (e) {
+                    // ignore chart errors
+                }
+            });
+        }
+        
+        // Initial setup
+        initTabs();
+        updateDataBetter();
+        
+        // Auto-refresh control and interval
+        function startAutoRefresh() {
+            if (updateInterval) clearInterval(updateInterval);
+            updateInterval = setInterval(updateDataBetter, refreshMs);
+        }
+
+        function stopAutoRefresh() {
+            if (updateInterval) clearInterval(updateInterval);
+            updateInterval = null;
+        }
+
+        // Add simple control UI for refresh rate
+        (function addControls(){
+            const container = document.querySelector('.container');
+            const ctrl = document.createElement('div');
+            ctrl.style.margin = '12px 0';
+            ctrl.style.textAlign = 'right';
+            ctrl.innerHTML = `
+                <label style="color:white;margin-right:8px;">Refresh:</label>
+                <select id="refresh-select">
+                  <option value="2000">2s</option>
+                  <option value="5000" selected>5s</option>
+                  <option value="10000">10s</option>
+                  <option value="30000">30s</option>
+                </select>
+                <button id="refresh-toggle" style="margin-left:8px;padding:6px 10px;">Pause</button>
+            `;
+            container.insertBefore(ctrl, container.firstChild.nextSibling);
+            const sel = ctrl.querySelector('#refresh-select');
+            const btn = ctrl.querySelector('#refresh-toggle');
+            sel.addEventListener('change', (e)=>{ refreshMs = parseInt(e.target.value); if (updateInterval) { startAutoRefresh(); } });
+            btn.addEventListener('click', (e)=>{ if (updateInterval) { stopAutoRefresh(); btn.textContent='Resume'; } else { startAutoRefresh(); btn.textContent='Pause'; } });
+        })();
+
+        startAutoRefresh();
+    </script>
+</body>
+</html>

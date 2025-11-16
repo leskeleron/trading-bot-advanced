@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>📊 Live Monitor - Strategy × Pair × Timeframe</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Courier New', monospace; 
+            background: #0a0e27;
+            color: #00ff00;
+            padding: 10px;
+            font-size: 12px;
+            overflow-x: hidden;
+        }
+        .container { max-width: 100%; margin: 0 auto; }
+        
+        h1 { 
+            color: #00ff88; 
+            text-align: center; 
+            margin-bottom: 10px;
+            font-size: 18px;
+            text-shadow: 0 0 10px #00ff88;
+        }
+        
+        .status-bar {
+            background: #1a1f3a;
+            border: 2px solid #00ff88;
+            padding: 12px;
+            margin-bottom: 10px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            border-radius: 4px;
+        }
+        
+        .status-item { 
+            border-left: 3px solid #00ff88; 
+            padding-left: 8px;
+        }
+        
+        .status-label { 
+            font-size: 10px; 
+            color: #888;
+            text-transform: uppercase;
+        }
+        
+        .status-value { 
+            font-weight: bold; 
+            color: #00ff88;
+            font-size: 13px;
+        }
+        
+        .progress-bar {
+            background: #1a1f3a;
+            height: 8px;
+            border-radius: 2px;
+            margin: 8px 0;
+            overflow: hidden;
+            border: 1px solid #004400;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff00, #00ff88);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .update-time {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: #1a1f3a;
+            padding: 8px 12px;
+            border: 1px solid #00ff88;
+            border-radius: 4px;
+            color: #00ff88;
+            font-size: 10px;
+            z-index: 100;
+        }
+        
+        .timeframe-section {
+            margin-bottom: 20px;
+            border: 2px solid #00ff00;
+            background: #0f1229;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .timeframe-header {
+            background: #1a2847;
+            padding: 12px;
+            border-bottom: 2px solid #00ff00;
+            font-weight: bold;
+            font-size: 14px;
+            color: #00ff88;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+        }
+        
+        .timeframe-stat {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .timeframe-stat-label {
+            font-size: 9px;
+            color: #888;
+            text-transform: uppercase;
+        }
+        
+        .timeframe-stat-value {
+            font-size: 13px;
+            color: #00ff88;
+        }
+        
+        .pairs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+            padding: 12px;
+        }
+        
+        .pair-card {
+            background: #0a0e1a;
+            border: 2px solid;
+            border-radius: 4px;
+            padding: 10px;
+            font-size: 11px;
+        }
+        
+        .pair-card.positive { 
+            border-color: #00ff00;
+            background: rgba(0, 255, 0, 0.05);
+        }
+        
+        .pair-card.negative { 
+            border-color: #ff3333;
+            background: rgba(255, 51, 51, 0.05);
+        }
+        
+        .pair-card.neutral { 
+            border-color: #666;
+            background: #0a0e1a;
+        }
+        
+        .pair-symbol {
+            font-weight: bold;
+            font-size: 13px;
+            color: #00ff88;
+            margin-bottom: 6px;
+        }
+        
+        .pair-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 3px;
+        }
+        
+        .pair-row-label {
+            color: #888;
+        }
+        
+        .pair-row-value {
+            font-weight: bold;
+        }
+        
+        .pnl-positive { color: #00ff00; }
+        .pnl-negative { color: #ff3333; }
+        .pnl-neutral { color: #888; }
+        
+        .error-message {
+            background: #2a1a1a;
+            border: 1px solid #ff3333;
+            color: #ff3333;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #888;
+            padding: 20px;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .loading::after {
+            content: '';
+            animation: pulse 1s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚡ LIVE MONITOR: Strategy × Pair × Timeframe 🔴 EN VIVO 🔴</h1>
+        
+        <div class="update-time">
+            🕐 Last: <span id="update-ts">--:--:--</span>
+        </div>
+        
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-label">Estado Scan</div>
+                <div class="status-value" id="scan-running">--</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Progreso</div>
+                <div class="status-value" id="scan-progress">--</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Completados</div>
+                <div class="status-value" id="scan-completed">--</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Total Tareas</div>
+                <div class="status-value" id="scan-total">--</div>
+            </div>
+        </div>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        
+        <div id="timeframe-sections"></div>
+    </div>
+
+
+    <script>
+        const TIMEFRAMES = ['1m', '5m', '15m', '1h', '4h', '1d'];
+        let refreshIntervalMs = 2000;
+        let data = {};
+        
+        async function fetchData() {
+            try {
+                const requests = await Promise.all([
+                    fetch('/api/scan_status').then(r => r.json()).catch(e => ({ scan_state: {} })),
+                    fetch('/api/scan_summary_by_timeframe?last=10000').then(r => r.json()).catch(e => ({ by_timeframe: {} }))
+                ]);
+                
+                const scan = requests[0];
+                const summary = requests[1];
+                
+                // Update scan status
+                const st = scan.scan_state || {};
+                document.getElementById('scan-running').textContent = st.running ? '🔴 EJECUTÁNDOSE' : '✅ PARADO';
+                document.getElementById('scan-progress').textContent = ((st.progress || 0) * 100).toFixed(1) + '%';
+                document.getElementById('scan-completed').textContent = st.completed || 0;
+                document.getElementById('scan-total').textContent = st.total_tasks || 0;
+                document.getElementById('progress-fill').style.width = ((st.progress || 0) * 100) + '%';
+                
+                // Update timestamp
+                document.getElementById('update-ts').textContent = new Date().toLocaleTimeString();
+                
+                // Parse by_timeframe
+                if (summary.by_timeframe && typeof summary.by_timeframe === 'object') {
+                    data = summary.by_timeframe;
+                    renderData();
+                } else {
+                    document.getElementById('timeframe-sections').innerHTML = '<div class="loading">Cargando datos...</div>';
+                }
+            } catch (e) {
+                console.error('Fetch error:', e);
+                document.getElementById('timeframe-sections').innerHTML = '<div class="error-message">❌ Error: ' + e.message + '</div>';
+            }
+        }
+        
+        function renderData() {
+            const container = document.getElementById('timeframe-sections');
+            container.innerHTML = '';
+            
+            if (Object.keys(data).length === 0) {
+                container.innerHTML = '<div class="loading">Esperando datos del escaneo...</div>';
+                return;
+            }
+            
+            TIMEFRAMES.forEach(tf => {
+                const tfItems = data[tf];
+                if (!tfItems || !Array.isArray(tfItems) || tfItems.length === 0) return;
+                
+                // Calculate stats
+                const totalPnL = tfItems.reduce((sum, item) => sum + (item.total_pnl || 0), 0);
+                const totalTrades = tfItems.reduce((sum, item) => sum + (item.trades || 0), 0);
+                const totalWins = tfItems.reduce((sum, item) => {
+                    const trades = item.trades || 0;
+                    const wr = item.winrate || 0;
+                    return sum + Math.round((trades * wr) / 100);
+                }, 0);
+                const overallWinrate = totalTrades > 0 ? (totalWins / totalTrades * 100) : 0;
+                
+                // Create section
+                const section = document.createElement('div');
+                section.className = 'timeframe-section';
+                
+                // Header
+                const header = document.createElement('div');
+                header.className = 'timeframe-header';
+                header.innerHTML = `
+                    <div class="timeframe-stat">
+                        <div class="timeframe-stat-label">⏱️ Timeframe</div>
+                        <div class="timeframe-stat-value">${tf.toUpperCase()}</div>
+                    </div>
+                    <div class="timeframe-stat">
+                        <div class="timeframe-stat-label">Pares</div>
+                        <div class="timeframe-stat-value">${tfItems.length}</div>
+                    </div>
+                    <div class="timeframe-stat">
+                        <div class="timeframe-stat-label">Total PnL</div>
+                        <div class="timeframe-stat-value" style="color: ${totalPnL >= 0 ? '#00ff00' : '#ff3333'}">
+                            ${totalPnL >= 0 ? '+' : ''}${totalPnL.toFixed(4)}
+                        </div>
+                    </div>
+                    <div class="timeframe-stat">
+                        <div class="timeframe-stat-label">Operaciones</div>
+                        <div class="timeframe-stat-value">${totalTrades}</div>
+                    </div>
+                    <div class="timeframe-stat">
+                        <div class="timeframe-stat-label">Winrate</div>
+                        <div class="timeframe-stat-value">${overallWinrate.toFixed(1)}%</div>
+                    </div>
+                `;
+                section.appendChild(header);
+                
+                // Pairs grid
+                const grid = document.createElement('div');
+                grid.className = 'pairs-grid';
+                
+                // Sort by PnL desc
+                const sorted = [...tfItems].sort((a, b) => (b.total_pnl || 0) - (a.total_pnl || 0));
+                
+                sorted.forEach(item => {
+                    const pnl = item.total_pnl || 0;
+                    const trades = item.trades || 0;
+                    const wr = item.winrate || 0;
+                    
+                    const pnlClass = pnl > 0.001 ? 'positive' : (pnl < -0.001 ? 'negative' : 'neutral');
+                    
+                    const card = document.createElement('div');
+                    card.className = `pair-card ${pnlClass}`;
+                    
+                    card.innerHTML = `
+                        <div class="pair-symbol">${item.symbol}</div>
+                        <div class="pair-row">
+                            <span class="pair-row-label">PnL:</span>
+                            <span class="pair-row-value pnl-${pnlClass}">
+                                ${pnl >= 0 ? '+' : ''}${pnl.toFixed(4)}
+                            </span>
+                        </div>
+                        <div class="pair-row">
+                            <span class="pair-row-label">Trades:</span>
+                            <span class="pair-row-value">${trades}</span>
+                        </div>
+                        <div class="pair-row">
+                            <span class="pair-row-label">Winrate:</span>
+                            <span class="pair-row-value">${wr.toFixed(1)}%</span>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+                
+                section.appendChild(grid);
+                container.appendChild(section);
+            });
+        }
+        
+        // Fetch immediately and then every 2 seconds
+        fetchData();
+        setInterval(fetchData, refreshIntervalMs);
+    </script>
+</body>
+</html>

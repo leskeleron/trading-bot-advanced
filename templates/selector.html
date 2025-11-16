@@ -1,0 +1,37 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Selector — Run Signals at Max Leverage</title>
+    <style>body{font-family:Arial;margin:20px}label{display:block;margin-top:8px}input,select{padding:6px;width:420px}</style>
+  </head>
+  <body>
+    <h2>Selector — Run selected signals at up to 50x</h2>
+    <form id="sel">
+      <label>Signal names (comma-separated): <input id="signals" placeholder="e.g. raptor,breakout"></label>
+      <label>Symbols (comma-separated or ALL): <input id="symbols" value="ALL"></label>
+      <label>Timeframes: <input id="timeframes" value="1m,5m"></label>
+      <label>Target leverage (max 50): <input id="leverage" value="50"></label>
+      <label>Minimum margin per trade (USD): <input id="min_margin" value="10"></label>
+      <label>Auto-topup to minimum? <select id="auto_topup"><option value="true">Yes</option><option value="false">No</option></select></label>
+      <button type="button" id="runBtn">Run Selector</button>
+    </form>
+
+    <script>
+      document.getElementById('runBtn').addEventListener('click', async ()=>{
+        const signals = document.getElementById('signals').value.split(',').map(s=>s.trim()).filter(Boolean);
+        const symbols = document.getElementById('symbols').value.split(',').map(s=>s.trim()).filter(Boolean);
+        const timeframes = document.getElementById('timeframes').value.split(',').map(s=>s.trim()).filter(Boolean);
+        let leverage = parseInt(document.getElementById('leverage').value || '50');
+        if(leverage>50) leverage=50;
+        const min_margin = parseFloat(document.getElementById('min_margin').value || '10');
+        const auto_topup = document.getElementById('auto_topup').value === 'true';
+
+        const payload = { signals, symbols: symbols.length===1?symbols[0]:symbols, timeframes, leverage, min_margin, auto_topup, selector:true };
+        const res = await fetch('/api/live_runs/start', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+        const j = await res.json();
+        if(j.status==='ok') alert('Selector started: '+j.run.run_id); else alert('Error: '+JSON.stringify(j));
+      });
+    </script>
+  </body>
+</html>

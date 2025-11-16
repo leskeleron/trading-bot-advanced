@@ -1,0 +1,213 @@
+2025-11-14 00:21:22,760 [INFO] ================================================================================
+2025-11-14 00:21:22,760 [INFO] LANZANDO MEGA-SCAN: Todos los pares USDT × Todas las temporalidades
+2025-11-14 00:21:22,760 [INFO] ================================================================================
+2025-11-14 00:21:22,760 [INFO] Parámetros: {
+  "symbols": null,
+  "timeframes": [
+    "1m",
+    "5m",
+    "15m",
+    "1h",
+    "4h",
+    "1d"
+  ],
+  "strategy_module_name": "strategy_weighted",
+  "interval": "1h",
+  "limit": 500,
+  "use_atr_exits": true,
+  "position_size_pct": 0.01,
+  "atr_stop_mult": 1.5,
+  "atr_take_mult": 3.0,
+  "leverage": 1.0,
+  "throttle_sec": 0.5,
+  "max_symbols": null,
+  "max_workers": 6,
+  "cache_ttl": 3600
+}
+2025-11-14 00:21:22,775 [INFO] Resultado: {'status': 'ok', 'started_at': '2025-11-14T03:21:22.775907Z'}
+2025-11-14 00:22:39,707 [INFO] ================================================================================
+2025-11-14 00:22:39,707 [INFO] LANZANDO MEGA-SCAN: Todos los pares USDT × Todas las temporalidades
+2025-11-14 00:22:39,707 [INFO] ================================================================================
+2025-11-14 00:22:39,707 [INFO] Parámetros: {
+  "symbols": null,
+  "timeframes": [
+    "1m",
+    "5m",
+    "15m",
+    "1h",
+    "4h",
+    "1d"
+  ],
+  "strategy_module_name": "strategy_weighted",
+  "interval": "1h",
+  "limit": 500,
+  "use_atr_exits": true,
+  "position_size_pct": 0.01,
+  "atr_stop_mult": 1.5,
+  "atr_take_mult": 3.0,
+  "leverage": 1.0,
+  "throttle_sec": 0.5,
+  "max_symbols": null,
+  "max_workers": 6,
+  "cache_ttl": 3600
+}
+2025-11-14 00:22:39,722 [INFO] Resultado: {'status': 'ok', 'started_at': '2025-11-14T03:22:39.722744Z'}
+2025-11-14 00:22:39,744 [INFO] OK - Scan iniciado correctamente
+2025-11-14 00:22:39,751 [INFO] SAVED - Estado persistente en: data/scan_state.json
+2025-11-14 00:22:39,761 [INFO] FILES - Resultados en: data/sim_scan_results.jsonl
+2025-11-14 00:22:39,762 [INFO] LOG - En: data/mega_scan.log
+2025-11-14 00:47:05,424 [INFO] ================================================================================
+2025-11-14 00:47:05,424 [INFO] LANZANDO MEGA-SCAN: Todos los pares USDT × Todas las temporalidades
+2025-11-14 00:47:05,424 [INFO] ================================================================================
+2025-11-14 00:47:05,424 [INFO] Parámetros: {
+  "symbols": null,
+  "timeframes": [
+    "1m",
+    "5m",
+    "15m",
+    "1h",
+    "4h",
+    "1d"
+  ],
+  "strategy_module_name": "strategy_weighted",
+  "interval": "1h",
+  "limit": 500,
+  "use_atr_exits": true,
+  "position_size_pct": 0.01,
+  "atr_stop_mult": 1.5,
+  "atr_take_mult": 3.0,
+  "leverage": 1.0,
+  "throttle_sec": 0.5,
+  "max_symbols": null,
+  "max_workers": 6,
+  "cache_ttl": 3600
+}
+2025-11-14 00:47:05,442 [INFO] Resultado: {'status': 'ok', 'started_at': '2025-11-14T03:47:05.442547Z'}
+2025-11-14 00:47:05,447 [INFO] OK - Scan iniciado correctamente
+2025-11-14 00:47:05,451 [INFO] SAVED - Estado persistente en: data/scan_state.json
+2025-11-14 00:47:05,452 [INFO] FILES - Resultados en: data/sim_scan_results.jsonl
+2025-11-14 00:47:05,452 [INFO] LOG - En: data/mega_scan.log
+2025-11-14 00:52:46,063 [INFO] ================================================================================
+2025-11-14 00:52:46,063 [INFO] LANZANDO MEGA-SCAN: Todos los pares USDT × Todas las temporalidades
+2025-11-14 00:52:46,063 [INFO] ================================================================================
+2025-11-14 00:52:46,063 [INFO] Parámetros: {
+  "symbols": null,
+  "timeframes": [
+    "1m",
+    "5m",
+    "15m",
+    "1h",
+    "4h",
+    "1d"
+  ],
+  "strategy_module_name": "strategy_weighted",
+  "interval": "1h",
+  "limit": 500,
+  "use_atr_exits": true,
+  "position_size_pct": 0.01,
+  "atr_stop_mult": 1.5,
+  "atr_take_mult": 3.0,
+  "leverage": 1.0,
+  "throttle_sec": 0.5,
+  "max_symbols": null,
+  "max_workers": 6,
+  "cache_ttl": 3600
+}
+2025-11-14 00:52:46,063 [INFO] Resultado: {'status': 'ok', 'started_at': '2025-11-14T03:52:46.063777Z'}
+2025-11-14 00:52:46,076 [INFO] OK - Scan iniciado correctamente
+2025-11-14 00:52:46,113 [INFO] SAVED - Estado persistente en: data/scan_state.json
+2025-11-14 00:52:46,130 [INFO] FILES - Resultados en: data/sim_scan_results.jsonl
+2025-11-14 00:52:46,130 [INFO] LOG - En: data/mega_scan.log
+2025-11-14 00:55:15,721 [INFO] ================================================================================
+2025-11-14 00:55:15,721 [INFO] LANZANDO MEGA-SCAN: Todos los pares USDT × Todas las temporalidades
+2025-11-14 00:55:15,721 [INFO] ================================================================================
+2025-11-14 00:55:15,721 [INFO] Parámetros: {
+  "symbols": null,
+  "timeframes": [
+    "1m",
+    "5m",
+    "15m",
+    "1h",
+    "4h",
+    "1d"
+  ],
+  "strategy_module_name": "strategy_weighted",
+  "interval": "1h",
+  "limit": 500,
+  "use_atr_exits": true,
+  "position_size_pct": 0.01,
+  "atr_stop_mult": 1.5,
+  "atr_take_mult": 3.0,
+  "leverage": 1.0,
+  "throttle_sec": 0.5,
+  "max_symbols": null,
+  "max_workers": 6,
+  "cache_ttl": 3600
+}
+2025-11-14 00:55:15,721 [INFO] Resultado: {'status': 'ok', 'started_at': '2025-11-14T03:55:15.721263Z'}
+2025-11-14 00:55:15,721 [INFO] OK - Scan iniciado correctamente
+2025-11-14 00:55:15,736 [INFO] SAVED - Estado persistente en: data/scan_state.json
+2025-11-14 00:55:15,742 [INFO] FILES - Resultados en: data/sim_scan_results.jsonl
+2025-11-14 00:55:15,744 [INFO] LOG - En: data/mega_scan.log
+2025-11-14 00:55:24,521 [INFO] ================================================================================
+2025-11-14 00:55:24,521 [INFO] LANZANDO MEGA-SCAN: Todos los pares USDT × Todas las temporalidades
+2025-11-14 00:55:24,521 [INFO] ================================================================================
+2025-11-14 00:55:24,521 [INFO] Parámetros: {
+  "symbols": null,
+  "timeframes": [
+    "1m",
+    "5m",
+    "15m",
+    "1h",
+    "4h",
+    "1d"
+  ],
+  "strategy_module_name": "strategy_weighted",
+  "interval": "1h",
+  "limit": 500,
+  "use_atr_exits": true,
+  "position_size_pct": 0.01,
+  "atr_stop_mult": 1.5,
+  "atr_take_mult": 3.0,
+  "leverage": 1.0,
+  "throttle_sec": 0.5,
+  "max_symbols": null,
+  "max_workers": 6,
+  "cache_ttl": 3600
+}
+2025-11-14 00:55:24,521 [INFO] Resultado: {'status': 'ok', 'started_at': '2025-11-14T03:55:24.521082Z'}
+2025-11-14 00:55:24,521 [INFO] OK - Scan iniciado correctamente
+2025-11-14 00:55:24,545 [INFO] SAVED - Estado persistente en: data/scan_state.json
+2025-11-14 00:55:24,546 [INFO] FILES - Resultados en: data/sim_scan_results.jsonl
+2025-11-14 00:55:24,546 [INFO] LOG - En: data/mega_scan.log
+2025-11-14 00:55:35,574 [INFO] ================================================================================
+2025-11-14 00:55:35,574 [INFO] LANZANDO MEGA-SCAN: Todos los pares USDT × Todas las temporalidades
+2025-11-14 00:55:35,574 [INFO] ================================================================================
+2025-11-14 00:55:35,574 [INFO] Parámetros: {
+  "symbols": null,
+  "timeframes": [
+    "1m",
+    "5m",
+    "15m",
+    "1h",
+    "4h",
+    "1d"
+  ],
+  "strategy_module_name": "strategy_weighted",
+  "interval": "1h",
+  "limit": 500,
+  "use_atr_exits": true,
+  "position_size_pct": 0.01,
+  "atr_stop_mult": 1.5,
+  "atr_take_mult": 3.0,
+  "leverage": 1.0,
+  "throttle_sec": 0.5,
+  "max_symbols": null,
+  "max_workers": 6,
+  "cache_ttl": 3600
+}
+2025-11-14 00:55:35,597 [INFO] Resultado: {'status': 'ok', 'started_at': '2025-11-14T03:55:35.597105Z'}
+2025-11-14 00:55:35,607 [INFO] OK - Scan iniciado correctamente
+2025-11-14 00:55:35,617 [INFO] SAVED - Estado persistente en: data/scan_state.json
+2025-11-14 00:55:35,618 [INFO] FILES - Resultados en: data/sim_scan_results.jsonl
+2025-11-14 00:55:35,618 [INFO] LOG - En: data/mega_scan.log

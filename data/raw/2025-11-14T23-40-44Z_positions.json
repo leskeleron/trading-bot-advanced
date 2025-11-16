@@ -1,0 +1,142 @@
+{
+  "ETHUSDT": {
+    "side": "long",
+    "entry_price": 3209.5,
+    "size": 0.012463000467362517,
+    "opened_at": "2025-11-14T17:34:47.731865Z",
+    "timeframe": null
+  },
+  "BTCUSDT": {
+    "side": "long",
+    "entry_price": 96562.7,
+    "size": 0.0004076108062429903,
+    "opened_at": "2025-11-14T17:34:48.493713Z",
+    "timeframe": null
+  },
+  "ADAUSDT": {
+    "side": "long",
+    "entry_price": 1.0,
+    "size": 38.73024,
+    "opened_at": "2025-11-14T17:36:40.222848Z",
+    "timeframe": null
+  },
+  "ETHUSDT__1m": {
+    "side": "long",
+    "entry_price": 3105.50751938,
+    "size": 0.012271925256071702,
+    "opened_at": "2025-11-14T23:26:16.941580Z",
+    "timeframe": "1m"
+  },
+  "ETHUSDT__5m": {
+    "side": "long",
+    "entry_price": 3105.67984496,
+    "size": 0.012074904411765919,
+    "opened_at": "2025-11-14T23:26:17.706660Z",
+    "timeframe": "5m"
+  },
+  "ETHUSDT__15m": {
+    "side": "long",
+    "entry_price": 3105.22728682,
+    "size": 0.011883437589860385,
+    "opened_at": "2025-11-14T23:26:18.455447Z",
+    "timeframe": "15m"
+  },
+  "ETHUSDT__1h": {
+    "side": "long",
+    "entry_price": 3105.1379845,
+    "size": 0.011693638882350558,
+    "opened_at": "2025-11-14T23:26:19.206661Z",
+    "timeframe": "1h"
+  },
+  "ETHUSDT__4h": {
+    "side": "long",
+    "entry_price": 3105.1379845,
+    "size": 0.011506540660232949,
+    "opened_at": "2025-11-14T23:26:19.983110Z",
+    "timeframe": "4h"
+  },
+  "BTCUSDT__1m": {
+    "side": "long",
+    "entry_price": 94306.23942754,
+    "size": 0.0003728038181154268,
+    "opened_at": "2025-11-14T23:26:20.774957Z",
+    "timeframe": "1m"
+  },
+  "BTCUSDT__5m": {
+    "side": "long",
+    "entry_price": 94305.2,
+    "size": 0.00036684300030754826,
+    "opened_at": "2025-11-14T23:26:21.547190Z",
+    "timeframe": "5m"
+  },
+  "BTCUSDT__15m": {
+    "side": "long",
+    "entry_price": 94306.26934783,
+    "size": 0.00036096941918936225,
+    "opened_at": "2025-11-14T23:26:22.332721Z",
+    "timeframe": "15m"
+  },
+  "BTCUSDT__1h": {
+    "side": "long",
+    "entry_price": 94306.26934783,
+    "size": 0.0003551939084823324,
+    "opened_at": "2025-11-14T23:26:23.089153Z",
+    "timeframe": "1h"
+  },
+  "BTCUSDT__4h": {
+    "side": "long",
+    "entry_price": 94306.26934783,
+    "size": 0.0003495108059466151,
+    "opened_at": "2025-11-14T23:26:23.887502Z",
+    "timeframe": "4h"
+  },
+  "BNBUSDT__1m": {
+    "side": "long",
+    "entry_price": 915.37514253,
+    "size": 0.03543212147169095,
+    "opened_at": "2025-11-14T23:26:24.624418Z",
+    "timeframe": "1m"
+  },
+  "BNBUSDT__5m": {
+    "side": "long",
+    "entry_price": 916.17705343,
+    "size": 0.03483469073027942,
+    "opened_at": "2025-11-14T23:26:26.407035Z",
+    "timeframe": "5m"
+  },
+  "BNBUSDT__15m": {
+    "side": "long",
+    "entry_price": 916.3685386,
+    "size": 0.03427017305660054,
+    "opened_at": "2025-11-14T23:26:27.181112Z",
+    "timeframe": "15m"
+  },
+  "BNBUSDT__1h": {
+    "side": "long",
+    "entry_price": 916.3685386,
+    "size": 0.033721850287694935,
+    "opened_at": "2025-11-14T23:26:27.951439Z",
+    "timeframe": "1h"
+  },
+  "BNBUSDT__4h": {
+    "side": "long",
+    "entry_price": 916.34233395,
+    "size": 0.033183249597644134,
+    "opened_at": "2025-11-14T23:26:28.728134Z",
+    "timeframe": "4h"
+  },
+  "SOLUSDT__1m": {
+    "side": "long",
+    "entry_price": 138.61,
+    "size": 0.2158624985369094,
+    "opened_at": "2025-11-14T23:26:29.509393Z",
+    "timeframe": "1m"
+  },
+  "SOLUSDT__5m": {
+    "side": "long",
+    "entry_price": 138.62,
+    "size": 0.21239337546851678,
+    "opened_at": "2025-11-14T23:26:30.274790Z",
+    "timeframe": "5m"
+  }
+}

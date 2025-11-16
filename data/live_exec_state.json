@@ -1,0 +1,15 @@
+{
+  "running": true,
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "BNBUSDT"
+  ],
+  "strategy": "strategy_weighted",
+  "timeframe": "1m,5m,15m,1h,4h,1d",
+  "started_at": "2025-11-15T02:16:31.757380",
+  "signals_generated": 0,
+  "trades_executed": 0,
+  "last_update": "2025-11-15T04:23:14.290840",
+  "status_msg": "Starting execution on 3 symbols"
+}

@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard Completo - Mega-Scan</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 1600px; margin: 0 auto; }
+        h1 { color: #333; margin-bottom: 20px; text-align: center; }
+        h2 { color: #555; margin-top: 30px; margin-bottom: 15px; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+        
+        /* Progress Panel */
+        .progress-panel {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .progress-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px; }
+        .progress-item {
+            background: #f9f9f9;
+            padding: 15px;
+            border-left: 4px solid #007bff;
+            border-radius: 4px;
+        }
+        .progress-item strong { display: block; color: #007bff; margin-bottom: 5px; font-size: 12px; }
+        .progress-item span { font-size: 16px; font-weight: bold; color: #333; }
+        
+        .progress-bar-container {
+            width: 100%;
+            height: 25px;
+            background: #eee;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #007bff, #0056b3);
+            width: 0%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 11px;
+            transition: width 0.3s ease;
+        }
+        
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .stat-card .label { color: #666; font-size: 11px; margin-bottom: 5px; }
+        .stat-card .value { font-size: 20px; font-weight: bold; }
+        .stat-card.positive .value { color: #28a745; }
+        .stat-card.negative .value { color: #dc3545; }
+        .stat-card.neutral .value { color: #007bff; }
+        
+        /* Controls */
+        .controls {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .controls input, .controls select, .controls button {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .controls button {
+            background: #007bff;
+            color: white;
+            border: none;
+        }
+        .controls button:hover { background: #0056b3; }
+        .controls input[type="text"] { flex: 1; min-width: 200px; }
+        
+        /* Table */
+        .table-wrapper {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        thead {
+            background: #007bff;
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+            font-size: 13px;
+        }
+        tbody tr:hover { background: #f9f9f9; }
+        tbody tr:nth-child(even) { background: #fafafa; }
+        
+        .pnl-positive { color: #28a745; font-weight: bold; }
+        .pnl-negative { color: #dc3545; font-weight: bold; }
+        
+        /* Pagination */
+        .pagination {
+            padding: 15px;
+            background: #f9f9f9;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            border-top: 1px solid #ddd;
+        }
+        .pagination button {
+            padding: 6px 10px;
+            border: 1px solid #ddd;
+            background: white;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .pagination button:hover { background: #f0f0f0; }
+        .pagination button.active { background: #007bff; color: white; border-color: #007bff; }
+        
+        /* Info */
+        .info { color: #666; font-size: 12px; margin-right: auto; }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            th, td { padding: 8px; font-size: 12px; }
+            .controls { flex-direction: column; }
+            .controls input[type="text"] { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Dashboard Completo - Mega-Scan en Vivo</h1>
+        
+        <!-- Strategy & Controls Panel -->
+        <div class="progress-panel">
+            <h2>Estrategia & Control</h2>
+            <div class="progress-row">
+                <div class="progress-item">
+                    <strong>Estrategia</strong>
+                    <span id="strategy-name">strategy_weighted</span>
+                </div>
+                <div class="progress-item">
+                    <strong>Descripción</strong>
+                    <span id="strategy-desc">PineScript (Weighted MA + EMA9 + ATR)</span>
+                </div>
+                <div class="progress-item">
+                    <strong>Estado</strong>
+                    <span id="scan-mode">Leyendo resultados guardados</span>
+                </div>
+            </div>
+            <div style="margin-top: 15px; display: flex; gap: 10px; align-items: center;">
+                <button id="play-btn" style="background: #28a745; padding: 10px 20px; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">
+                    ▶ Iniciar Scan en Vivo
+                </button>
+                <button id="stop-btn" style="background: #dc3545; padding: 10px 20px; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; display: none;">
+                    ⏹ Detener Scan
+                </button>
+                <span id="scan-status-text" style="color: #666; font-size: 12px; margin-left: 10px;"></span>
+            </div>
+            
+            <!-- Scan Parameters (hidden until play clicked) -->
+            <div id="scan-params" style="display: none; margin-top: 20px; background: #f9f9f9; padding: 15px; border-radius: 4px;">
+                <h3 style="margin-bottom: 15px; font-size: 14px;">Parámetros del Scan</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                    <div>
+                        <label style="display: block; font-size: 12px; margin-bottom: 5px;"><strong>Max Symbols</strong></label>
+                        <input type="number" id="max-symbols" value="593" min="1" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 12px; margin-bottom: 5px;"><strong>Max Workers</strong></label>
+                        <input type="number" id="max-workers" value="6" min="1" max="16" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 12px; margin-bottom: 5px;"><strong>Throttle (sec)</strong></label>
+                        <input type="number" id="throttle-sec" value="0.5" min="0.1" step="0.1" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 12px; margin-bottom: 5px;"><strong>Kline Limit</strong></label>
+                        <input type="number" id="kline-limit" value="500" min="100" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                    </div>
+                </div>
+                <div style="margin-top: 15px;">
+                    <label style="display: flex; align-items: center; gap: 10px; font-size: 12px;">
+                        <input type="checkbox" id="use-atr-exits" checked>
+                        <strong>Usar ATR Exits (Stop & Take Profit dinámicos)</strong>
+                    </label>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px;">
+                    <div>
+                        <label style="display: block; font-size: 11px; margin-bottom: 3px;">ATR Stop Mult</label>
+                        <input type="number" id="atr-stop-mult" value="1.5" min="0.5" step="0.1" style="width: 100%; padding: 6px; border: 1px solid #ddd; border-radius: 4px;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 11px; margin-bottom: 3px;">ATR Take Mult</label>
+                        <input type="number" id="atr-take-mult" value="3.0" min="0.5" step="0.1" style="width: 100%; padding: 6px; border: 1px solid #ddd; border-radius: 4px;">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="progress-panel">
+            <h2>Progreso del Scan</h2>
+            <div class="progress-row">
+                <div class="progress-item">
+                    <strong>Estado</strong>
+                    <span id="scan-running">--</span>
+                </div>
+                <div class="progress-item">
+                    <strong>Tareas</strong>
+                    <span id="scan-completed">0</span> / <span id="scan-total">0</span>
+                </div>
+                <div class="progress-item">
+                    <strong>Velocidad</strong>
+                    <span id="scan-speed">--</span> /min
+                </div>
+                <div class="progress-item">
+                    <strong>ETA</strong>
+                    <span id="scan-eta">--</span>
+                </div>
+            </div>
+            <div class="progress-bar-container">
+                <div class="progress-bar-fill" id="progress-bar">
+                    <span id="progress-pct">0%</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Stats Summary -->
+        <h2>Resumen Global</h2>
+        <div class="stats-grid">
+            <div class="stat-card positive">
+                <div class="label">Total PnL</div>
+                <div class="value" id="total-pnl">0.00</div>
+            </div>
+            <div class="stat-card neutral">
+                <div class="label">Trades</div>
+                <div class="value" id="total-trades">0</div>
+            </div>
+            <div class="stat-card neutral">
+                <div class="label">Winrate Global</div>
+                <div class="value" id="global-winrate">0.0%</div>
+            </div>
+            <div class="stat-card neutral">
+                <div class="label">Resultados</div>
+                <div class="value" id="total-results">0</div>
+            </div>
+        </div>
+        
+        <!-- Controls -->
+        <div class="controls">
+            <input type="text" id="search-box" placeholder="Buscar por Par (ej: BTCUSDT, ETHUSDT)...">
+            <select id="tf-filter">
+                <option value="">Todas las TF</option>
+                <option value="1m">1m</option>
+                <option value="5m">5m</option>
+                <option value="15m">15m</option>
+                <option value="1h">1h</option>
+                <option value="4h">4h</option>
+                <option value="1d">1d</option>
+            </select>
+            <select id="sort-by">
+                <option value="pnl-desc">PnL (Mayor)</option>
+                <option value="pnl-asc">PnL (Menor)</option>
+                <option value="winrate-desc">Winrate (Mayor)</option>
+                <option value="winrate-asc">Winrate (Menor)</option>
+                <option value="trades-desc">Trades (Mayor)</option>
+            </select>
+            <button id="export-btn">📥 Descargar CSV</button>
+        </div>
+        
+        <!-- Table -->
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Par</th>
+                        <th>TF</th>
+                        <th>PnL</th>
+                        <th>Trades</th>
+                        <th>Wins</th>
+                        <th>Losses</th>
+                        <th>Winrate</th>
+                        <th>Avg Win</th>
+                        <th>Avg Loss</th>
+                    </tr>
+                </thead>
+                <tbody id="results-table">
+                </tbody>
+            </table>
+            <div class="pagination">
+                <span class="info" id="page-info">0 resultados</span>
+                <div id="pagination-buttons"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allResults = [];
+        let filteredResults = [];
+        let currentPage = 1;
+        const itemsPerPage = 50;
+        let scanRunning = false;
+        
+        // Handle Play button
+        document.getElementById('play-btn').addEventListener('click', async () => {
+            const paramsDiv = document.getElementById('scan-params');
+            if (paramsDiv.style.display === 'none') {
+                paramsDiv.style.display = 'block';
+                document.getElementById('play-btn').textContent = '✓ Confirmar & Iniciar';
+            } else {
+                // Launch scan with params
+                const maxSymbols = parseInt(document.getElementById('max-symbols').value) || null;
+                const maxWorkers = parseInt(document.getElementById('max-workers').value) || 6;
+                const throttleSec = parseFloat(document.getElementById('throttle-sec').value) || 0.5;
+                const klineLimit = parseInt(document.getElementById('kline-limit').value) || 500;
+                const useAtrExits = document.getElementById('use-atr-exits').checked;
+                const atrStopMult = parseFloat(document.getElementById('atr-stop-mult').value) || 1.5;
+                const atrTakeMult = parseFloat(document.getElementById('atr-take-mult').value) || 3.0;
+                
+                try {
+                    const resp = await fetch('/api/sim_bulk_run', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            start_scan: true,
+                            symbols: null,
+                            timeframes: ['1m', '5m', '15m', '1h', '4h', '1d'],
+                            strategy: 'strategy_weighted',
+                            max_symbols: maxSymbols,
+                            max_workers: maxWorkers,
+                            throttle_sec: throttleSec,
+                            limit: klineLimit,
+                            use_atr_exits: useAtrExits,
+                            atr_stop_mult: atrStopMult,
+                            atr_take_mult: atrTakeMult
+                        })
+                    });
+                    const j = await resp.json();
+                    if (j.status === 'ok') {
+                        scanRunning = true;
+                        document.getElementById('play-btn').style.display = 'none';
+                        document.getElementById('stop-btn').style.display = 'inline-block';
+                        document.getElementById('scan-mode').textContent = '🔴 ESCANEO EN VIVO';
+                        document.getElementById('scan-status-text').textContent = 'Scan iniciado... Actualiza cada 60s';
+                        paramsDiv.style.display = 'none';
+                    } else {
+                        alert('Error: ' + (j.error || 'Unknown error'));
+                    }
+                } catch (e) {
+                    alert('Error lanzando scan: ' + e.message);
+                }
+            }
+        });
+        
+        // Handle Stop button
+        document.getElementById('stop-btn').addEventListener('click', async () => {
+            try {
+                const resp = await fetch('/api/stop_scan', {method: 'POST'});
+                const j = await resp.json();
+                if (j.status === 'ok') {
+                    scanRunning = false;
+                    document.getElementById('play-btn').style.display = 'inline-block';
+                    document.getElementById('stop-btn').style.display = 'none';
+                    document.getElementById('scan-mode').textContent = 'Leyendo resultados guardados';
+                    document.getElementById('scan-status-text').textContent = 'Scan detenido';
+                }
+            } catch (e) {
+                alert('Error deteniendo scan: ' + e.message);
+            }
+        });
+        
+        // Fetch all results from API
+        async function fetchAllResults() {
+            try {
+                const resp = await fetch('/api/scan_results?last=10000');
+                const j = await resp.json();
+                if (j.status !== 'ok') return;
+                
+                allResults = j.results || [];
+                filterAndSort();
+            } catch (e) {
+                console.error('fetchAllResults error', e);
+            }
+        }
+        
+        // Fetch scan progress
+        async function updateScanProgress() {
+            try {
+                const resp = await fetch('/api/scan_status');
+                const j = await resp.json();
+                if (j.status !== 'ok' || !j.scan_state) return;
+                const st = j.scan_state;
+                
+                document.getElementById('scan-running').textContent = st.running ? '✅ EN PROGRESO' : '✅ COMPLETADO';
+                document.getElementById('scan-completed').textContent = st.completed || 0;
+                document.getElementById('scan-total').textContent = st.total_tasks || 0;
+                const pct = (st.progress || 0) * 100;
+                document.getElementById('progress-pct').textContent = pct.toFixed(1) + '%';
+                document.getElementById('progress-bar').style.width = pct + '%';
+                
+                const elapsed = st.started_at ? (new Date() - new Date(st.started_at.replace('Z', '+00:00'))) / 1000 : 0;
+                const completed = st.completed || 0;
+                const total = st.total_tasks || 0;
+                if (elapsed > 0 && completed > 0) {
+                    const speed = (completed / elapsed) * 60;
+                    document.getElementById('scan-speed').textContent = speed.toFixed(1);
+                    const remaining = total - completed;
+                    const etaMinutes = remaining > 0 ? remaining / speed : 0;
+                    document.getElementById('scan-eta').textContent = etaMinutes > 0 ? etaMinutes.toFixed(0) + ' min' : 'casi listo';
+                }
+            } catch (e) {
+                console.error('updateScanProgress error', e);
+            }
+        }
+        
+        // Filter and sort results
+        function filterAndSort() {
+            const searchVal = document.getElementById('search-box').value.toUpperCase();
+            const tfVal = document.getElementById('tf-filter').value;
+            const sortVal = document.getElementById('sort-by').value;
+            
+            filteredResults = allResults.filter(r => {
+                const sym = r.symbol || '';
+                const tf = r.timeframe || '';
+                if (searchVal && !sym.includes(searchVal)) return false;
+                if (tfVal && tf !== tfVal) return false;
+                return true;
+            });
+            
+            // Sort
+            if (sortVal === 'pnl-desc') {
+                filteredResults.sort((a, b) => (b.result?.total_pnl || 0) - (a.result?.total_pnl || 0));
+            } else if (sortVal === 'pnl-asc') {
+                filteredResults.sort((a, b) => (a.result?.total_pnl || 0) - (b.result?.total_pnl || 0));
+            } else if (sortVal === 'winrate-desc') {
+                const getWinrate = (r) => {
+                    const trades = r.result?.trades || [];
+                    const wins = trades.filter(t => (t.pnl || t.raw_pnl || 0) > 0).length;
+                    return trades.length > 0 ? wins / trades.length : 0;
+                };
+                filteredResults.sort((a, b) => getWinrate(b) - getWinrate(a));
+            } else if (sortVal === 'winrate-asc') {
+                const getWinrate = (r) => {
+                    const trades = r.result?.trades || [];
+                    const wins = trades.filter(t => (t.pnl || t.raw_pnl || 0) > 0).length;
+                    return trades.length > 0 ? wins / trades.length : 0;
+                };
+                filteredResults.sort((a, b) => getWinrate(a) - getWinrate(b));
+            } else if (sortVal === 'trades-desc') {
+                filteredResults.sort((a, b) => (b.result?.trades?.length || 0) - (a.result?.trades?.length || 0));
+            }
+            
+            currentPage = 1;
+            renderTable();
+            updateStats();
+        }
+        
+        // Render table
+        function renderTable() {
+            const start = (currentPage - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            const pageResults = filteredResults.slice(start, end);
+            
+            const tbody = document.getElementById('results-table');
+            tbody.innerHTML = '';
+            
+            pageResults.forEach((r, idx) => {
+                const tr = document.createElement('tr');
+                const result = r.result || {};
+                const pnl = result.total_pnl || 0;
+                const trades = result.trades || [];
+                const wins = trades.filter(t => (t.pnl || t.raw_pnl || 0) > 0).length;
+                const losses = trades.filter(t => (t.pnl || t.raw_pnl || 0) < 0).length;
+                const winrate = trades.length > 0 ? (wins / trades.length * 100) : 0;
+                
+                const pnlClass = pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+                const pnlText = pnl >= 0 ? `+${pnl.toFixed(2)}` : pnl.toFixed(2);
+                
+                tr.innerHTML = `
+                    <td>${start + idx + 1}</td>
+                    <td><strong>${r.symbol}</strong></td>
+                    <td>${r.timeframe}</td>
+                    <td class="${pnlClass}">${pnlText}</td>
+                    <td>${trades.length}</td>
+                    <td>${wins}</td>
+                    <td>${losses}</td>
+                    <td>${winrate.toFixed(1)}%</td>
+                    <td>--</td>
+                    <td>--</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            
+            // Pagination
+            const totalPages = Math.ceil(filteredResults.length / itemsPerPage);
+            const pageInfo = document.getElementById('page-info');
+            pageInfo.textContent = `${filteredResults.length} resultados | Página ${currentPage} de ${totalPages}`;
+            
+            const paginationDiv = document.getElementById('pagination-buttons');
+            paginationDiv.innerHTML = '';
+            
+            if (totalPages > 1) {
+                for (let p = 1; p <= Math.min(totalPages, 10); p++) {
+                    const btn = document.createElement('button');
+                    btn.textContent = p;
+                    if (p === currentPage) btn.className = 'active';
+                    btn.addEventListener('click', () => {
+                        currentPage = p;
+                        renderTable();
+                    });
+                    paginationDiv.appendChild(btn);
+                }
+                if (totalPages > 10) {
+                    const ellipsis = document.createElement('span');
+                    ellipsis.textContent = '...';
+                    paginationDiv.appendChild(ellipsis);
+                }
+            }
+        }
+        
+        // Update stats
+        function updateStats() {
+            let totalPnL = 0, totalTrades = 0, totalWins = 0;
+            filteredResults.forEach(r => {
+                const result = r.result || {};
+                totalPnL += (result.total_pnl || 0);
+                const trades = result.trades || [];
+                totalTrades += trades.length;
+                totalWins += trades.filter(t => (t.pnl || t.raw_pnl || 0) > 0).length;
+            });
+            
+            document.getElementById('total-pnl').textContent = totalPnL.toFixed(2);
+            document.getElementById('total-pnl').parentElement.className = 'stat-card ' + (totalPnL >= 0 ? 'positive' : 'negative');
+            document.getElementById('total-trades').textContent = totalTrades;
+            document.getElementById('global-winrate').textContent = (totalTrades > 0 ? (totalWins / totalTrades * 100) : 0).toFixed(1) + '%';
+            document.getElementById('total-results').textContent = filteredResults.length;
+        }
+        
+        // Export CSV
+        document.getElementById('export-btn').addEventListener('click', () => {
+            let csv = 'Par,TF,PnL,Trades,Wins,Losses,Winrate\n';
+            filteredResults.forEach(r => {
+                const result = r.result || {};
+                const pnl = result.total_pnl || 0;
+                const trades = result.trades || [];
+                const wins = trades.filter(t => (t.pnl || t.raw_pnl || 0) > 0).length;
+                const losses = trades.filter(t => (t.pnl || t.raw_pnl || 0) < 0).length;
+                const winrate = trades.length > 0 ? (wins / trades.length * 100) : 0;
+                csv += `${r.symbol},${r.timeframe},${pnl.toFixed(2)},${trades.length},${wins},${losses},${winrate.toFixed(1)}\n`;
+            });
+            const blob = new Blob([csv], {type: 'text/csv'});
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `scan_results_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+        });
+        
+        // Event listeners
+        document.getElementById('search-box').addEventListener('input', filterAndSort);
+        document.getElementById('tf-filter').addEventListener('change', filterAndSort);
+        document.getElementById('sort-by').addEventListener('change', filterAndSort);
+        
+        // Initial load and polling
+        updateScanProgress();
+        fetchAllResults();
+        setInterval(() => {
+            updateScanProgress();
+            fetchAllResults();
+        }, 60000);
+    </script>
+</body>
+</html>

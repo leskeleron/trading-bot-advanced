@@ -1,0 +1,24 @@
+[
+  {
+    "symbol": "ROSEUSDT",
+    "positionSide": "BOTH",
+    "positionAmt": "497",
+    "entryPrice": "0.02021",
+    "breakEvenPrice": "0.020220105",
+    "markPrice": "0.02022299",
+    "unRealizedProfit": "0.00645603",
+    "liquidationPrice": "0.00312060",
+    "isolatedMargin": "0",
+    "notional": "10.05082603",
+    "marginAsset": "USDT",
+    "isolatedWallet": "0",
+    "initialMargin": "0.20101653",
+    "maintMargin": "0.10050826",
+    "positionInitialMargin": "0.20101653",
+    "openOrderInitialMargin": "0",
+    "adl": 3,
+    "bidNotional": "0",
+    "askNotional": "0",
+    "updateTime": 1762994416942
+  }
+]

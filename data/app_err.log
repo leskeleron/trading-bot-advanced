@@ -1,0 +1,25 @@
+Traceback (most recent call last):
+  File "C:\Users\JHONS\Desktop\estadisticas\app.py", line 2, in <module>
+    import binance_client
+  File "C:\Users\JHONS\Desktop\estadisticas\binance_client.py", line 1, in <module>
+    from binance.client import Client
+  File "C:\Users\JHONS\AppData\Local\Programs\Python\Python311\Lib\site-packages\binance\__init__.py", line 9, in <module>
+    from binance.async_client import AsyncClient  # noqa
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\JHONS\AppData\Local\Programs\Python\Python311\Lib\site-packages\binance\async_client.py", line 15, in <module>
+    from binance.helpers import (
+  File "C:\Users\JHONS\AppData\Local\Programs\Python\Python311\Lib\site-packages\binance\helpers.py", line 6, in <module>
+    import dateparser
+  File "C:\Users\JHONS\AppData\Local\Programs\Python\Python311\Lib\site-packages\dateparser\__init__.py", line 3, in <module>
+    from .conf import apply_settings
+  File "C:\Users\JHONS\AppData\Local\Programs\Python\Python311\Lib\site-packages\dateparser\conf.py", line 7, in <module>
+    from .parser import date_order_chart
+  File "C:\Users\JHONS\AppData\Local\Programs\Python\Python311\Lib\site-packages\dateparser\parser.py", line 18, in <module>
+    from dateparser.utils.strptime import strptime
+  File "<frozen importlib._bootstrap>", line 1178, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1149, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 690, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 936, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1069, in get_code
+  File "<frozen importlib._bootstrap_external>", line 729, in _compile_bytecode
+KeyboardInterrupt

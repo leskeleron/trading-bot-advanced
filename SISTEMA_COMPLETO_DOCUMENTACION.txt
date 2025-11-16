@@ -1,0 +1,299 @@
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════
+                        SISTEMA COMPLETO DE MEGA-SCAN - DOCUMENTACIÓN TÉCNICA
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+1. ARQUITECTURA GENERAL
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+┌─────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                   MEGA-SCAN SYSTEM                                              │
+├─────────────────────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                                 │
+│  FRONTEND (HTML/JS)                 API LAYER (Flask)           BACKEND (Python)              │
+│  ───────────────────                ────────────────────        ─────────────────────         │
+│                                                                                                 │
+│  dashboard_detailed.html            /api/sim_bulk_run           scan_engine.py                │
+│   - Scan Live Panel                 /api/scan_status            (ThreadPoolExecutor)          │
+│   - TF selector                     /api/scan_results           (kline caching)               │
+│   - Results viewer                  /api/scan_summary           (retry/backoff)               │
+│   - Status monitor                  /api/stop_scan              (state persistence)          │
+│                                                                                                 │
+│                                    ↓ HTTP                       ↓ Direct imports              │
+│                                    app.py                       strategy_weighted.py          │
+│                                    (Flask app)                  (Signal generation)           │
+│                                                                                                 │
+│                                                                  strategy_runner.py            │
+│                                                                  (Backtesting)                │
+│                                                                                                 │
+│                                                                  binance_client.py            │
+│                                                                  (Klines API)                 │
+│                                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+2. FLUJO DE EJECUCIÓN
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+OPCIÓN A: Lanzar via Dashboard Web
+──────────────────────────────────────
+  1. Usuario abre http://127.0.0.1:5000/dashboard_detailed
+  2. Navega a sección "Scan Live" (panel inferior)
+  3. Selecciona timeframes, simbolos max, throttle, etc.
+  4. Clickea "Iniciar Scan"
+  5. JS envía POST a /api/sim_bulk_run con start_scan=true
+  6. Flask inicia scan_engine.start_scan() en background
+
+OPCIÓN B: Lanzar via Script Python (RECOMENDADO para MEGA-SCAN)
+───────────────────────────────────────────────────────────
+  1. Terminal 1: python ./launch_mega_scan_robust.py
+     → Inicia scan_engine.start_scan() con todos los parámetros
+     → Crea hilo de persistencia de estado cada 5 segundos
+     → Escribe log a data/mega_scan.log
+  
+  2. Terminal 2 (monitoreo): tail -f data/scan_state.json (o Python script)
+     → Lee data/scan_state.json cada 5s
+     → Muestra: completados, total_tasks, progress, current symbol/TF
+  
+  3. Resultados en: data/sim_scan_results.jsonl
+     → JSON lines format: {symbol, timeframe, result, ts, [error]}
+
+EJECUCIÓN DEL SCAN (internamente)
+─────────────────────────────────
+  scan_engine.start_scan()
+    ├─ Determina lista de símbolos (si no se proporciona → fetch all USDT from Binance)
+    ├─ Crea tareas: [(symbol, timeframe), ...]
+    ├─ Inicia ThreadPoolExecutor(max_workers=6)
+    │
+    └─ Para cada tarea en paralelo:
+        ├─ fetch_ohlcv_with_cache(symbol, timeframe)
+        │   ├─ Verifica cache en data/klines_cache/{hash}.json (TTL=3600s)
+        │   ├─ Si fresco, retorna cache
+        │   └─ Si no, fetch de Binance con reintentos + exponential backoff
+        │       └─ Persiste resultado en cache
+        │
+        ├─ strategy_weighted.generate_signals(ohlcv)
+        │   ├─ Wavg (volume-weighted moving average)
+        │   ├─ EMA9
+        │   ├─ ATR (Average True Range)
+        │   └─ Retorna: {signals, atr, wavg, ema9}
+        │
+        ├─ strategy_runner.run_backtest_with_atr_exits(ohlcv, signals, atr)
+        │   ├─ Simula posiciones long/short basadas en señales
+        │   ├─ Stop/take basados en ATR * multipliers
+        │   ├─ Ejecuta trades, calcula PnL, fees
+        │   └─ Retorna: {total_pnl, final_balance, trades: [...], ...}
+        │
+        └─ Escribe resultado a data/sim_scan_results.jsonl
+            └─ Formato: {"symbol": "BTCUSDT", "timeframe": "1h", "result": {...}, "ts": "...", ["error": "..."]}
+
+
+3. COMPONENTES CLAVE
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+A. SCAN ENGINE (scan_engine.py - 249 líneas)
+─────────────────────────────────────────────
+  Responsabilidad: Orquestar escaneo de símbolos × timeframes en paralelo
+
+  Funciones principales:
+    - start_scan(symbols, timeframes, strategy_module_name, ...)
+        Parámetros claves:
+        - symbols: None (fetch all) o lista específica
+        - timeframes: ['1m', '5m', '15m', '1h', '4h', '1d']
+        - max_symbols: Limitar a N símbolos (para testing)
+        - max_workers: Paralelismo (default=4, recomendado=6)
+        - throttle_sec: Delay entre tareas (default=0.5s, evita rate-limit)
+        - cache_ttl: TTL para cache de klines (default=3600s)
+        - use_atr_exits: Si True, usa ATR para stops/takes
+
+    - get_state()
+        Retorna: {running, started_at, stopped_at, progress, total_tasks, completed, current}
+
+    - fetch_results(last_n)
+        Retorna: últimas N líneas de sim_scan_results.jsonl parsed como JSON
+
+    - stop_scan()
+        Detiene escaneo (thread-safe via LOCK)
+
+  Características:
+    ✓ ThreadPoolExecutor para concurrencia
+    ✓ State machine con LOCK para thread-safety
+    ✓ Kline caching con hashmap y TTL
+    ✓ Retry logic con exponential backoff (base=0.5s, 3 intentos)
+    ✓ Incremental results persistence (JSONL)
+    ✓ Cross-process state persistence (scan_state.json)
+
+
+B. STRATEGY WEIGHTED (strategy_weighted.py - 3159 bytes)
+────────────────────────────────────────────────────────
+  Responsabilidad: Traducir PineScript "Weighted Strategy v1" a Python
+
+  Funciones:
+    - generate_signals(ohlcv, length=7, atrLen=7) → {signals, atr, wavg, ema9}
+    - wavg_close_volume(ohlcv, length) → lista de WAVG
+    - ema(values, period) → lista de EMA
+    - atr(ohlcv, period) → lista de ATR
+
+  Lógica:
+    signals[i] = 1 si (ema9[i] > wavg[i]) else -1 si (ema9[i] < wavg[i]) else 0
+
+
+C. STRATEGY RUNNER (strategy_runner.py - 11696 bytes)
+──────────────────────────────────────────────────────
+  Responsabilidad: Fetch de klines y ejecución de backtests
+
+  Funciones:
+    - fetch_ohlcv(client, symbol, interval, limit)
+        → Obtiene klines de Binance futures, retorna list of [open, high, low, close, volume, ...]
+
+    - run_backtest_from_signals(ohlcv, signals, initial_balance, position_size_pct)
+        → Backtest simple (sin exits configurados)
+
+    - run_backtest_with_atr_exits(ohlcv, signals, atr_series, atr_stop_mult, atr_take_mult, ...)
+        → Backtest con ATR-based stops/takes
+        → Abre posición al close cuando signal=1/-1
+        → Calcula stop: entry_price - (ATR * atr_stop_mult)
+        → Calcula take: entry_price + (ATR * atr_take_mult)
+        → Simula intrabar hits (high/low vs stop/take)
+        → Retorna: {total_pnl, final_balance, trades: [{entry_ts, exit_ts, side, ...}], ...}
+
+
+D. API FLASK (app.py - 19985 bytes)
+────────────────────────────────────
+  Endpoints para Scan:
+    GET  /api/scan_status
+         → {status, scan_state: {running, started_at, progress, ...}}
+
+    GET  /api/scan_results?last=200
+         → {status, results: [{symbol, timeframe, result, ts, [error]}, ...]}
+            (sorted by total_pnl desc)
+
+    GET  /api/scan_summary?last=500
+         → {status, summary: [{symbol, timeframe, total_pnl, trades, winrate}, ...]}
+            (agregado, sorted by PnL desc)
+
+    POST /api/sim_bulk_run
+         Body: {symbols_csv, timeframes, start_scan, strategy, use_atr_exits, ...}
+         → Si start_scan=true, delega a scan_engine.start_scan()
+         → Si false, ejecuta backtest simple sin background thread
+
+    POST /api/stop_scan
+         → Detiene escaneo (invoca scan_engine.stop_scan())
+
+
+4. FLUJOS DE DATOS Y ARCHIVOS
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+Estructura de directorios:
+  C:\Users\JHONS\Desktop\estadisticas\
+  ├── app.py                          # Flask app + API endpoints
+  ├── scan_engine.py                  # Orquestador de scan (ThreadPool, cache, retry)
+  ├── strategy_weighted.py            # Traducción PineScript → Python
+  ├── strategy_runner.py              # Fetch + backtest
+  ├── sim_engine.py                   # Simulador live para webhooks
+  ├── binance_client.py               # Cliente Binance futures
+  ├── launch_mega_scan_robust.py      # Launcher con logging + persistencia
+  ├── analyze_scan_results.py         # Script de análisis post-scan
+  ├── templates/
+  │   └── dashboard_detailed.html     # UI con panel "Scan Live"
+  └── data/
+      ├── scan_state.json             # Estado actual (actualiza cada 5s)
+      ├── sim_scan_results.jsonl      # Resultados (line-delimited JSON)
+      ├── mega_scan.log               # Log de ejecución
+      ├── klines_cache/               # Cache de klines ({hash}.json)
+      │   └── {sha256_hash}.json      # Cachés por symbol/tf/limit
+      ├── pnl_snapshots.jsonl         # Snapshots de PnL real
+      └── backup_*/                   # Backups automáticos
+
+Archivos de entrada/salida:
+  ENTRADA:
+    - strategy_weighted.py             (señales y ATR)
+    - data/pnl_snapshots.jsonl        (para comparar con backtest)
+    - API key de Binance (en .env)
+
+  SALIDA:
+    - data/sim_scan_results.jsonl     (todos los resultados)
+    - data/scan_state.json            (estado persistente)
+    - data/mega_scan.log              (log detallado)
+    - data/klines_cache/*.json        (cache reutilizable)
+
+
+5. CARACTERÍSTICAS PRINCIPALES
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+✓ Paralelismo:        ThreadPoolExecutor con max_workers=6 (configurable)
+✓ Rate-limiting:      throttle_sec=0.5 entre tareas (respeta límites Binance)
+✓ Caché:              Klines cachadas con TTL=3600s (evita re-descargas)
+✓ Reintentos:         Exponential backoff (0.5s, 1s, 2s)
+✓ Thread-safety:      Locks en acceso a estado compartido
+✓ Persistencia:       State guardado cada 5s a JSON (cross-process)
+✓ Logging:            Detallado a archivo data/mega_scan.log
+✓ ATR Exits:          Stops/takes dinámicos basados en volatilidad
+✓ Backtesting:        Simula trades con fees, apalancamiento, intrabar hits
+
+
+6. PARÁMETROS RECOMENDADOS
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+Para PRUEBAS CONTROLADAS (50 pares, 2 TFs, rápido):
+  max_symbols=50
+  timeframes=['1h', '4h']
+  throttle_sec=0.5
+  max_workers=6
+  Tiempo estimado: 10-30 minutos
+
+Para MEGA-SCAN COMPLETO (todos los USDT, todas las TFs):
+  symbols=None (fetch all)
+  timeframes=['1m', '5m', '15m', '1h', '4h', '1d']
+  throttle_sec=0.5
+  max_workers=6
+  cache_ttl=3600
+  Tiempo estimado: 30-120 minutos (dependiendo de # de pares ≈ 200-400)
+
+Para DESARROLLO/DEBUG:
+  max_symbols=5
+  timeframes=['1h']
+  throttle_sec=0.1
+  max_workers=1
+  Tiempo estimado: 2-5 minutos
+
+
+7. CÓMO USAR
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+Terminal 1 - Lanzar el mega-scan:
+  > python launch_mega_scan_robust.py
+
+Terminal 2 - Monitorear estado (actualiza cada 5s):
+  > python -c "import json,os; s=json.load(open('data/scan_state.json')); print(f'Progress: {s[\"completed\"]}/{s[\"total_tasks\"]} ({s[\"progress\"]*100:.1f}%)')"
+  (o crear loop similar a monitor_real_time.py)
+
+Terminal 3 - Ver resultados conforme llegan:
+  > Get-Content -Wait data/sim_scan_results.jsonl | tail -5
+
+Cuando termine (30-120 min):
+  > python analyze_scan_results.py
+    (Muestra: TOP 20 pares, TOP 15 por winrate, TOP 20 agregado, estadísticas globales)
+
+Dashboard web (opcional, con Flask corriendo):
+  > python app.py
+  > Abrir http://127.0.0.1:5000/dashboard_detailed
+  > Sección "Scan Live" muestra resultados en vivo
+
+
+8. ARCHIVOS CREADOS EN ESTA SESIÓN
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+Modificados/creados:
+  ✓ scan_engine.py                 (refactor: ThreadPool, cache, retry, backoff)
+  ✓ app.py                          (nuevo endpoint: /api/scan_summary)
+  ✓ launch_mega_scan_robust.py      (launcher robusto con logging)
+  ✓ analyze_scan_results.py         (script de análisis)
+  ✓ monitor_real_time.py            (monitor de estado en tiempo real)
+  ✓ README_SCAN.md                  (documentación)
+  ✓ MEGA_SCAN_INSTRUCTIONS.txt      (instrucciones de operación)
+  ✓ templates/dashboard_detailed.html (UI "Scan Live" panel agregado)
+
+
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════
+FIN DE DOCUMENTACIÓN
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════

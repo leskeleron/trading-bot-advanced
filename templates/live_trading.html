@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Live Trading Simulator</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f1419; color: #e0e0e0; padding: 20px; }
+        .container { max-width: 1600px; margin: 0 auto; }
+        h1 { color: #fff; margin-bottom: 20px; text-align: center; font-size: 28px; }
+        h2 { color: #64b5f6; margin-top: 25px; margin-bottom: 15px; border-bottom: 2px solid #1e88e5; padding-bottom: 10px; }
+        
+        /* Control Panel */
+        .control-panel {
+            background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        
+        .control-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .control-item label {
+            display: block;
+            font-size: 12px;
+            color: #90caf9;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        .control-item input,
+        .control-item select {
+            width: 100%;
+            padding: 10px;
+            background: #0d47a1;
+            border: 1px solid #1e88e5;
+            border-radius: 4px;
+            color: #fff;
+            font-size: 13px;
+        }
+        
+        .control-item input::placeholder {
+            color: #64b5f6;
+        }
+        
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .btn-start {
+            background: #4caf50;
+            color: white;
+        }
+        .btn-start:hover { background: #45a049; }
+        
+        .btn-stop {
+            background: #f44336;
+            color: white;
+        }
+        .btn-stop:hover { background: #da190b; }
+        
+        .btn-reset {
+            background: #ff9800;
+            color: white;
+        }
+        .btn-reset:hover { background: #e68900; }
+        
+        /* Status Cards */
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .status-card {
+            background: #1a1a1a;
+            border-left: 4px solid #1e88e5;
+            padding: 15px;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        
+        .status-card.profit { border-left-color: #4caf50; }
+        .status-card.loss { border-left-color: #f44336; }
+        .status-card.neutral { border-left-color: #ff9800; }
+        
+        .status-label {
+            font-size: 11px;
+            color: #90caf9;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+        
+        .status-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #fff;
+        }
+        
+        .status-card.profit .status-value { color: #4caf50; }
+        .status-card.loss .status-value { color: #f44336; }
+        
+        /* Positions Table */
+        .table-wrapper {
+            background: #1a1a1a;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        thead {
+            background: #0d47a1;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        th {
+            padding: 12px;
+            text-align: left;
+            font-size: 12px;
+            color: #64b5f6;
+            font-weight: bold;
+            border-bottom: 2px solid #1e88e5;
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #333;
+            font-size: 13px;
+        }
+        
+        tbody tr:hover { background: #222; }
+        
+        .symbol-cell { color: #64b5f6; font-weight: bold; }
+        .pnl-positive { color: #4caf50; font-weight: bold; }
+        .pnl-negative { color: #f44336; font-weight: bold; }
+        .pnl-neutral { color: #ff9800; }
+        
+        /* Chart */
+        .chart-container {
+            background: #1a1a1a;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            position: relative;
+            height: 400px;
+        }
+        
+        /* Status message */
+        .status-msg {
+            padding: 10px;
+            background: #1e3a5f;
+            border-left: 4px solid #64b5f6;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: #90caf9;
+        }
+        
+        .status-msg.error {
+            background: #5f1e1e;
+            border-left-color: #f44336;
+            color: #ffcdd2;
+        }
+        
+        .status-msg.success {
+            background: #1e5f2e;
+            border-left-color: #4caf50;
+            color: #c8e6c9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📈 Live Trading Simulator</h1>
+        
+        <!-- PineScript Verification -->
+        <div style="background: #1e3a5f; border-left: 4px solid #64b5f6; padding: 12px; margin-bottom: 20px; border-radius: 4px; font-size: 12px;">
+            <strong style="color: #64b5f6;">💰 $2 USD TOTAL</strong> → 10 operaciones × $0.20 c/u con 20x leverage
+            | <strong style="color: #90caf9;">✅ PineScript Verificado</strong>
+            <a href="PINESCRIPT_VERIFICATION.md" style="color: #90caf9; text-decoration: underline; margin-left: 10px;">Ver documentación</a>
+        </div>
+        
+        <!-- Leaderboard -->
+        <h2>Leaderboard (Top P&L)</h2>
+        <div class="table-wrapper" id="leaderboard-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Par</th>
+                        <th>P&L</th>
+                        <th>Trades</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body">
+                    <tr><td colspan="4" style="text-align:center; color:#666;">Cargando leaderboard...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Control Panel -->
+        <div class="control-panel">
+            <h2>Configuración del Simulador</h2>
+            
+            <!-- Presets for $2 -->
+            <div style="margin-bottom: 20px; padding: 12px; background: #0d47a1; border-radius: 4px;">
+                <label style="display: block; font-size: 12px; color: #90caf9; margin-bottom: 10px; font-weight: bold;">⚡ PRESETS: $0.20 × 20x (10 operaciones máx)</label>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button style="padding: 8px 16px; background: #1e88e5; border: 1px solid #64b5f6; color: white; border-radius: 4px; cursor: pointer; font-size: 12px;" onclick="loadPreset('conservative')">
+                        CONSERVATIVE (5x) - $1 máx riesgo
+                    </button>
+                    <button style="padding: 8px 16px; background: #1e88e5; border: 1px solid #64b5f6; color: white; border-radius: 4px; cursor: pointer; font-size: 12px;" onclick="loadPreset('balanced')">
+                        BALANCED (10x) - $0.50 máx riesgo
+                    </button>
+                    <button style="padding: 8px 16px; background: #1e88e5; border: 1px solid #64b5f6; color: white; border-radius: 4px; cursor: pointer; font-size: 12px;" onclick="loadPreset('aggressive')">
+                        AGGRESSIVE (20x) ⭐ - $0.20 máx riesgo
+                    </button>
+                </div>
+            </div>
+            <div class="control-row" style="margin-top:8px;">
+                <div class="control-item">
+                    <label>Modo Escaneo</label>
+                    <select id="bulk-mode-select">
+                        <option value="top">Top más rentables (Top N)</option>
+                        <option value="all">Todos los pares</option>
+                    </select>
+                </div>
+                <div class="control-item">
+                    <label>Top N (si aplica)</label>
+                    <input type="number" id="bulk-top-n" value="50" min="1" max="500">
+                </div>
+                <div class="control-item">
+                    <label>Timeframes (coma o ALL)</label>
+                    <input type="text" id="bulk-timeframes" value="ALL" placeholder="1m,5m,15m,1h,4h,1d or ALL">
+                </div>
+                <div class="control-item">
+                    <label>Throttle (seg)</label>
+                    <input type="number" id="bulk-throttle" value="0.5" step="0.1" min="0">
+                </div>
+            </div>
+            
+            <div class="control-row">
+                <div class="control-item">
+                    <label>Estrategia</label>
+                    <select id="strategy-select">
+                        <option value="strategy_weighted">Strategy Weighted (PineScript)</option>
+                        <option value="user_strategy_example">User Strategy Example</option>
+                    </select>
+                </div>
+                <div class="control-item">
+                    <label>Pares (separados por coma)</label>
+                    <input type="text" id="symbols-input" placeholder="BTCUSDT,ETHUSDT,BNBUSDT" value="BTCUSDT,ETHUSDT,BNBUSDT">
+                </div>
+                <div class="control-item">
+                    <label>Timeframe</label>
+                    <select id="timeframe-select">
+                        <option value="5m">5 minutos</option>
+                        <option value="15m">15 minutos</option>
+                        <option value="1h" selected>1 hora</option>
+                        <option value="4h">4 horas</option>
+                        <option value="1d">1 día</option>
+                    </select>
+                </div>
+                <div class="control-item">
+                    <label>Capital Inicial (USDT)</label>
+                    <input type="number" id="initial-capital" value="0.20" min="0.01">
+                </div>
+            </div>
+            
+            <div class="control-row">
+                <div class="control-item">
+                    <label>Tamaño Posición (% del capital)</label>
+                    <input type="number" id="position-size" value="1" min="0.1" max="10" step="0.1">
+                </div>
+                <div class="control-item">
+                    <label>Leverage</label>
+                    <input type="number" id="leverage" value="1" min="1" max="10">
+                </div>
+                <div class="control-item">
+                    <label>Comisión (% por lado)</label>
+                    <input type="number" id="fee-rate" value="0.04" min="0" max="1" step="0.01">
+                </div>
+                <div class="control-item">
+                    <label>Intervalo Actualización (seg)</label>
+                    <input type="number" id="update-interval" value="60" min="5" max="3600">
+                </div>
+                <div class="control-item">
+                    <label>Auto indicadores</label>
+                    <select id="auto-indicators">
+                        <option value="1" selected>Activado</option>
+                        <option value="0">Desactivado</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="control-buttons">
+                <button class="btn-start" id="start-btn">▶ Iniciar Simulador</button>
+                <button class="btn-stop" id="stop-btn" style="display:none;">⏹ Detener</button>
+                <button class="btn-reset" id="reset-btn">🔄 Resetear Capital</button>
+                    <button class="btn-start" id="run-all-btn" style="background:#1976d2;">▶ Ejecutar en Todos (pares×TF)</button>
+            </div>
+            
+            <div id="status-msg" style="display:none;"></div>
+        </div>
+        
+        <!-- Status Cards -->
+        <h2>Estado Actual</h2>
+        <div class="status-grid">
+            <div class="status-card neutral">
+                <div class="status-label">Capital Restante</div>
+                <div class="status-value" id="equity-display">0.20</div>
+            </div>
+            <div class="status-card">
+                <div class="status-label">P&L Total</div>
+                <div class="status-value" id="pnl-display">0.00</div>
+            </div>
+            <div class="status-card neutral">
+                <div class="status-label">Operaciones Usadas</div>
+                <div class="status-value" id="trades-used">0/10</div>
+            </div>
+            <div class="status-card neutral">
+                <div class="status-label">Posiciones Abiertas</div>
+                <div class="status-value" id="open-positions">0</div>
+            </div>
+            <div class="status-card neutral">
+                <div class="status-label">Candidatos Persistidos</div>
+                <div class="status-value" id="opened-persisted">0</div>
+            </div>
+        </div>
+        
+        <!-- Chart -->
+        <h2>Evolución del Capital</h2>
+        <!-- Strategy code viewer + Chart -->
+        <h2>Estrategia - Código y Gráfico</h2>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div style="background:#111; padding:12px; border-radius:6px; overflow:auto; max-height:220px;">
+                <h3 style="color:#90caf9; font-size:14px; margin-bottom:8px;">PineScript</h3>
+                <pre id="pinescript-code" style="white-space:pre-wrap; color:#cfd8dc; font-size:12px;"></pre>
+            </div>
+            <div style="background:#111; padding:12px; border-radius:6px; overflow:auto; max-height:220px;">
+                <h3 style="color:#90caf9; font-size:14px; margin-bottom:8px;">Python (strategy)</h3>
+                <pre id="python-code" style="white-space:pre-wrap; color:#cfd8dc; font-size:12px;"></pre>
+            </div>
+        </div>
+        <div class="chart-container" style="margin-bottom:12px;">
+            <canvas id="price-chart"></canvas>
+        </div>
+        <div class="chart-container">
+            <canvas id="equity-chart"></canvas>
+        </div>
+        
+        <!-- Open Positions -->
+        <h2>Posiciones Abiertas</h2>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Par</th>
+                        <th>Lado</th>
+                        <th>Precio Entrada</th>
+                        <th>Tamaño</th>
+                        <th>Precio Actual</th>
+                        <th>P&L</th>
+                        <th>P&L %</th>
+                        <th>Desde</th>
+                    </tr>
+                </thead>
+                <tbody id="positions-table">
+                    <tr><td colspan="8" style="text-align:center; color:#666;">Sin posiciones abiertas</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Parallel strategy runs summary -->
+        <h2>Ejecución Paralela de Estrategias (Top candidatos)</h2>
+        <div id="parallel-runs" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:10px; margin-bottom:20px;"></div>
+
+        <!-- Bulk scan progress panel -->
+        <div id="bulk-scan-panel" style="background:#0f1720; border:1px solid #233044; padding:12px; border-radius:6px; margin-bottom:20px; display:block;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
+                <div style="color:#90caf9; font-weight:bold;">Escaneo Masivo: <span id="bulk-scan-status">Detectando...</span></div>
+                <div style="color:#cfd8dc; font-size:12px;">Progreso: <span id="bulk-scan-progress">0/0</span></div>
+            </div>
+            <div id="bulk-scan-log" style="font-size:12px; color:#cfd8dc; max-height:180px; overflow:auto; background:#071021; padding:8px; border-radius:4px;"></div>
+            <div style="margin-top:8px;">
+                <button id="bulk-scan-cancel" style="padding:8px 12px; background:#f44336; color:white; border-radius:4px; border:none; cursor:pointer;">Cancelar</button>
+            </div>
+        </div>
+        
+        <!-- Trade History -->
+        <h2>Historial de Trades</h2>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Hora</th>
+                        <th>Par</th>
+                        <th>Acción</th>
+                        <th>Precio</th>
+                        <th>Tamaño</th>
+                        <th>P&L</th>
+                        <th>Capital Después</th>
+                    </tr>
+                </thead>
+                <tbody id="trades-table">
+                    <tr><td colspan="7" style="text-align:center; color:#666;">Sin trades aún</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        let simulatorRunning = false;
+        let equityHistory = [];
+        let equityChart = null;
+        let priceChart = null;
+        let strategyIndicators = null;
+        let updateInterval = null;
+
+        // Load and display strategy code (Python + Pine)
+        async function loadStrategyCode(name) {
+            try {
+                const resp = await fetch(`/api/strategy_code?name=${encodeURIComponent(name)}`);
+                const data = await resp.json();
+                if (data.status === 'ok') {
+                    document.getElementById('python-code').textContent = data.python || '';
+                    document.getElementById('pinescript-code').textContent = data.pinescript || '';
+                }
+            } catch (e) {
+                console.error('Error loading strategy code:', e);
+            }
+        }
+
+        // Run strategy on server-side and return indicators for plotting
+        async function loadStrategyRun(name, symbol, interval, limit=200) {
+            try {
+                const resp = await fetch('/api/strategy_run', {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({name: name, symbol: symbol, interval: interval, limit: limit})
+                });
+                const data = await resp.json();
+                if (data.status === 'ok') {
+                    strategyIndicators = data.indicators || {};
+                    const closes = data.closes || [];
+                    updatePriceChart(closes, strategyIndicators);
+                } else {
+                    console.warn('strategy_run error', data);
+                }
+            } catch (e) {
+                console.error('Error running strategy:', e);
+            }
+        }
+        
+        // Initialize equity history with starting value
+        function initEquityHistory(equity) {
+            equityHistory = [{ts: new Date().toLocaleTimeString(), equity: equity}];
+        }
+        
+        // Show status message
+        function showStatus(msg, type = 'info') {
+            const msgDiv = document.getElementById('status-msg');
+            msgDiv.textContent = msg;
+            msgDiv.className = 'status-msg ' + (type === 'error' ? 'error' : type === 'success' ? 'success' : '');
+            msgDiv.style.display = 'block';
+            setTimeout(() => { msgDiv.style.display = 'none'; }, 5000);
+        }
+        
+        // Start simulator
+        document.getElementById('start-btn').addEventListener('click', async () => {
+            const strategy = document.getElementById('strategy-select').value;
+            const symbolsStr = document.getElementById('symbols-input').value;
+            const symbols = symbolsStr.split(',').map(s => s.trim().toUpperCase()).filter(s => s);
+            const timeframe = document.getElementById('timeframe-select').value;
+            const initialCapital = parseFloat(document.getElementById('initial-capital').value);
+            const positionSize = parseFloat(document.getElementById('position-size').value);
+            const leverage = parseFloat(document.getElementById('leverage').value);
+            const feeRate = parseFloat(document.getElementById('fee-rate').value);
+            const interval = parseInt(document.getElementById('update-interval').value);
+            
+            if (!symbols.length) {
+                showStatus('Ingresa al menos un par válido', 'error');
+                return;
+            }
+            
+            try {
+                // Reset state with new capital
+                const resetResp = await fetch('/api/sim_reset', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({equity: initialCapital})
+                });
+                const resetData = await resetResp.json();
+                
+                // Start live executor
+                const startResp = await fetch('/api/live_trade/start', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        symbols: symbols,
+                        strategy: strategy,
+                        timeframe: timeframe,
+                        position_size_pct: positionSize,
+                        leverage: leverage,
+                        fee_rate: feeRate
+                    })
+                });
+                const startData = await startResp.json();
+                
+                if (startData.status !== 'ok') {
+                    showStatus('Error: ' + startData.message, 'error');
+                    return;
+                }
+                
+                initEquityHistory(initialCapital);
+                simulatorRunning = true;
+                document.getElementById('start-btn').style.display = 'none';
+                document.getElementById('stop-btn').style.display = 'inline-block';
+                
+                showStatus(`✅ Simulador iniciado con ${symbols.join(', ')} en ${timeframe}`, 'success');
+                
+                // Load strategy code and initial run for the first symbol (to populate price chart)
+                loadStrategyCode(strategy);
+                if (symbols.length) {
+                    loadStrategyRun(strategy, symbols[0], timeframe, 200);
+                }
+
+                // Start polling loop
+                updateInterval = setInterval(() => {
+                    updateSimulatorState();
+                }, interval * 1000);
+                
+                // First update immediate
+                updateSimulatorState();
+            } catch (e) {
+                showStatus('Error iniciando simulador: ' + e.message, 'error');
+            }
+        });
+        
+        // Stop simulator
+        document.getElementById('stop-btn').addEventListener('click', async () => {
+            try {
+                const resp = await fetch('/api/live_trade/stop', {
+                    method: 'POST'
+                });
+                const data = await resp.json();
+                
+                simulatorRunning = false;
+                document.getElementById('start-btn').style.display = 'inline-block';
+                document.getElementById('stop-btn').style.display = 'none';
+                clearInterval(updateInterval);
+                showStatus('Simulador detenido', 'info');
+            } catch (e) {
+                showStatus('Error deteniendo: ' + e.message, 'error');
+            }
+        });
+
+        // Run bulk scan: start scan via /api/sim_bulk_run?start_scan and show progress + results
+        document.getElementById('run-all-btn').addEventListener('click', async () => {
+            const strategy = document.getElementById('strategy-select').value;
+            const mode = document.getElementById('bulk-mode-select').value || 'top';
+            const topN = parseInt(document.getElementById('bulk-top-n').value || '50', 10);
+            const tfsRaw = (document.getElementById('bulk-timeframes').value || 'ALL').trim();
+            const throttle = parseFloat(document.getElementById('bulk-throttle').value || '0.5');
+            const position_size_pct = parseFloat(document.getElementById('position-size').value || '1');
+            const leverage = parseFloat(document.getElementById('leverage').value || '1');
+
+            // prepare timeframes
+            let timeframes = tfsRaw.toUpperCase() === 'ALL' ? ['1m','5m','15m','1h','4h','1d'] : tfsRaw.split(',').map(s=>s.trim()).filter(s=>s);
+
+            // Build payload for scan
+            const payload = {
+                symbols: [],
+                start_scan: true,
+                timeframes: timeframes,
+                strategy: strategy,
+                limit: 500,
+                position_size_pct: position_size_pct,
+                leverage: leverage,
+                throttle_sec: throttle,
+                max_symbols: mode === 'top' ? topN : null
+            };
+
+            // Fix for JSON: remove None if not supported
+            if (payload.max_symbols === null || payload.max_symbols === undefined) delete payload.max_symbols;
+
+            // Show bulk panel
+            document.getElementById('bulk-scan-panel').style.display = 'block';
+            document.getElementById('bulk-scan-status').textContent = 'Iniciando...';
+            document.getElementById('bulk-scan-log').textContent = '';
+
+            try {
+                // Start scan
+                const resp = await fetch('/api/sim_bulk_run', {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const startRes = await resp.json();
+                if (!startRes || startRes.status !== 'ok') {
+                    document.getElementById('bulk-scan-status').textContent = 'Error al iniciar scan';
+                    document.getElementById('bulk-scan-log').textContent = JSON.stringify(startRes || {});
+                    return;
+                }
+
+                document.getElementById('bulk-scan-status').textContent = 'Corriendo';
+
+                // Poll scan status until finished
+                let polling = true;
+                const pollInterval = 3000;
+                const poller = setInterval(async () => {
+                    try {
+                        const stResp = await fetch('/api/scan_status');
+                        const st = await stResp.json();
+                        if (st && st.scan_state) {
+                            const s = st.scan_state;
+                            const cur = s.current || {};
+                            const done = s.completed || 0;
+                            const total = s.total_tasks || 0;
+                            document.getElementById('bulk-scan-progress').textContent = `${done}/${total}`;
+                            const logNode = document.getElementById('bulk-scan-log');
+                            const newLine = `${new Date().toLocaleTimeString()} • ${s.status || ''} • ${cur.symbol||''} ${cur.timeframe||''} (${done}/${total})`;
+                            logNode.textContent = newLine + '\n' + logNode.textContent;
+                            if (!s.running) {
+                                // finished
+                                clearInterval(poller);
+                                document.getElementById('bulk-scan-status').textContent = 'Completado';
+                                // fetch summary results and render into parallel-runs
+                                try {
+                                    const sumResp = await fetch('/api/scan_summary?last=500');
+                                    const sum = await sumResp.json();
+                                    if (sum && sum.status === 'ok') {
+                                        renderScanSummary(sum.summary || []);
+                                    }
+                                } catch (e) { console.error(e); }
+                            }
+                        }
+                    } catch (e) {
+                        console.error('scan_status poll error', e);
+                    }
+                }, pollInterval);
+
+                // wire cancel button to stop_scan
+                document.getElementById('bulk-scan-cancel').onclick = async () => {
+                    try {
+                        await fetch('/api/stop_scan', {method:'POST'});
+                        document.getElementById('bulk-scan-status').textContent = 'Cancelado';
+                        clearInterval(poller);
+                    } catch (e) { console.error(e); }
+                };
+
+            } catch (e) {
+                document.getElementById('bulk-scan-status').textContent = 'Error: ' + (e.message || e);
+                document.getElementById('bulk-scan-log').textContent = e.toString();
+            }
+        });
+
+        function renderScanSummary(items) {
+            const container = document.getElementById('parallel-runs');
+            container.innerHTML = '';
+            
+            if (!items || items.length === 0) {
+                container.innerHTML = '<div style="color:#999; text-align:center; padding:20px; grid-column:1/-1;">Sin resultados aún</div>';
+                return;
+            }
+            
+            console.log('Rendering', items.length, 'scan results');
+            
+            // show top 100
+            items.slice(0, 100).forEach((s, idx) => {
+                const symbol = s.symbol || 'N/A';
+                const tf = s.timeframe || '?';
+                const pnl = s.total_pnl !== null && s.total_pnl !== undefined ? s.total_pnl : 0;
+                const trades = s.trades || 0;
+                const wr = s.winrate !== null && s.winrate !== undefined ? s.winrate : 0;
+                const pnlColor = pnl >= 0 ? '#4caf50' : '#f44336';
+                
+                const card = document.createElement('div');
+                card.style.background = '#0f1720';
+                card.style.border = '1px solid #233044';
+                card.style.borderRadius = '8px';
+                card.style.padding = '12px';
+                card.style.color = '#e0e0e0';
+                card.style.boxShadow = '0 2px 6px rgba(0,0,0,0.3)';
+                
+                card.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <div>
+                            <div style="font-weight:bold; color:#64b5f6; font-size:14px;">${idx+1}. ${symbol}</div>
+                            <div style="color:#90caf9; font-size:12px;">${tf}</div>
+                        </div>
+                        <div style="text-align:right; padding:6px 10px; background:#1a2a3a; border-radius:4px;">
+                            <div style="color:${pnlColor}; font-weight:bold; font-size:16px;">$${pnl.toFixed(2)}</div>
+                            <div style="color:#90caf9; font-size:11px;">PnL</div>
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; font-size:12px;">
+                        <div style="background:#1a1a1a; padding:6px; border-radius:3px; text-align:center;">
+                            <div style="color:#90caf9;">Trades</div>
+                            <div style="color:#cfd8dc; font-weight:bold;">${trades}</div>
+                        </div>
+                        <div style="background:#1a1a1a; padding:6px; border-radius:3px; text-align:center;">
+                            <div style="color:#90caf9;">Winrate</div>
+                            <div style="color:#cfd8dc; font-weight:bold;">${wr.toFixed(1)}%</div>
+                        </div>
+                        <div style="background:#1a1a1a; padding:6px; border-radius:3px; text-align:center;">
+                            <div style="color:#90caf9;">Rank</div>
+                            <div style="color:#cfd8dc; font-weight:bold;">#${idx+1}</div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+        
+        // Reset capital
+        document.getElementById('reset-btn').addEventListener('click', async () => {
+            const capital = parseFloat(document.getElementById('initial-capital').value);
+            try {
+                const resp = await fetch('/api/sim_reset', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({equity: capital})
+                });
+                const data = await resp.json();
+                initEquityHistory(capital);
+                updateSimulatorState();
+                showStatus('✅ Capital reseteado a ' + capital, 'success');
+            } catch (e) {
+                showStatus('Error reseteando: ' + e.message, 'error');
+            }
+        });
+        
+        // Update simulator state and display
+        async function updateSimulatorState() {
+            try {
+                const resp = await fetch('/api/sim_state');
+                const data = await resp.json();
+                if (data.status !== 'ok' || !data.state) return;
+                
+                const state = data.state;
+                const equity = state.equity || state.initial_equity || 10000;
+                const initialEquity = state.initial_equity || 10000;
+                const pnl = equity - initialEquity;
+                const pnlPct = initialEquity > 0 ? (pnl / initialEquity * 100) : 0;
+                
+                // Update equity display
+                document.getElementById('equity-display').textContent = equity.toFixed(2);
+                const pnlCard = document.querySelector('[id="pnl-display"]').parentElement;
+                pnlCard.className = 'status-card ' + (pnl >= 0 ? 'profit' : 'loss');
+                document.getElementById('pnl-display').textContent = (pnl >= 0 ? '+' : '') + pnl.toFixed(2);
+                
+                // Update positions
+                const positions = state.positions || {};
+                const openPos = Object.keys(positions).length;
+                document.getElementById('open-positions').textContent = openPos;
+                
+                // Update trades count
+                const trades = state.trades || [];
+                document.getElementById('trades-used').textContent = trades.length + '/10';
+                document.getElementById('total-trades').style.display = 'none';
+                
+                // Update history
+                equityHistory.push({ts: new Date().toLocaleTimeString(), equity: equity});
+                if (equityHistory.length > 100) equityHistory.shift();
+                
+                // Update chart
+                updateChart();
+                // update persisted opened candidates count
+                try { updateOpenedProgress(); } catch(e) { console.error(e); }
+                
+                // Render positions table
+                renderPositions(positions);
+                
+                // Render trades table
+                renderTrades(trades);
+                
+                // Refresh strategy indicators for the first symbol to update price chart
+                try {
+                    const strategy = document.getElementById('strategy-select').value;
+                    const symbolsStr = document.getElementById('symbols-input').value;
+                    const symbols = symbolsStr.split(',').map(s => s.trim().toUpperCase()).filter(s => s);
+                    const timeframe = document.getElementById('timeframe-select').value;
+                    const autoInd = document.getElementById('auto-indicators') ? document.getElementById('auto-indicators').value : '1';
+                    if (autoInd === '1' && strategy && symbols.length) {
+                        // limit to recent 200 bars
+                        loadStrategyRun(strategy, symbols[0], timeframe, 200);
+                    }
+                } catch (e) {
+                    console.error('Error refreshing indicators:', e);
+                }
+            } catch (e) {
+                console.error('Error updating state:', e);
+            }
+        }
+
+        // Fetch persisted opened candidates and update UI
+        async function updateOpenedProgress() {
+            try {
+                const resp = await fetch('/api/opened_from_scan');
+                const data = await resp.json();
+                if (data && data.status === 'ok') {
+                    const arr = data.opened || [];
+                    document.getElementById('opened-persisted').textContent = arr.length;
+                }
+            } catch (e) {
+                console.error('Error fetching opened_from_scan:', e);
+            }
+        }
+        
+        // Render open positions
+        function renderPositions(positions) {
+            const tbody = document.getElementById('positions-table');
+            if (!positions || Object.keys(positions).length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#666;">Sin posiciones abiertas</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = '';
+            for (const [symbol, pos] of Object.entries(positions)) {
+                const tr = document.createElement('tr');
+                const pnl = 0; // Would need current price to calc
+                const pnlClass = pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+                tr.innerHTML = `
+                    <td class="symbol-cell">${symbol}</td>
+                    <td>${pos.side}</td>
+                    <td>${(pos.entry_price || 0).toFixed(2)}</td>
+                    <td>${(pos.size || 0).toFixed(4)}</td>
+                    <td>--</td>
+                    <td class="${pnlClass}">--</td>
+                    <td>--</td>
+                    <td>${new Date(pos.opened_at || Date.now()).toLocaleString()}</td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+        
+        // Render trade history
+        function renderTrades(trades) {
+            const tbody = document.getElementById('trades-table');
+            if (!trades || trades.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#666;">Sin trades aún</td></tr>';
+                return;
+            }
+            
+            // Show last 20
+            tbody.innerHTML = '';
+            trades.slice(-20).reverse().forEach(t => {
+                const tr = document.createElement('tr');
+                const pnl = t.pnl || t.raw_pnl || 0;
+                const pnlClass = pnl > 0 ? 'pnl-positive' : pnl < 0 ? 'pnl-negative' : 'pnl-neutral';
+                tr.innerHTML = `
+                    <td>${new Date(t.ts || Date.now()).toLocaleTimeString()}</td>
+                    <td class="symbol-cell">${t.symbol}</td>
+                    <td>${t.side || t.action}</td>
+                    <td>${(t.entry_price || t.price || 0).toFixed(2)}</td>
+                    <td>${(t.size || 0).toFixed(4)}</td>
+                    <td class="${pnlClass}">${pnl > 0 ? '+' : ''}${pnl.toFixed(2)}</td>
+                    <td>--</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        
+        // Update chart
+        function updateChart() {
+            const ctx = document.getElementById('equity-chart');
+            if (!ctx) return;
+            
+            if (equityChart) {
+                equityChart.data.labels = equityHistory.map(h => h.ts);
+                equityChart.data.datasets[0].data = equityHistory.map(h => h.equity);
+                equityChart.update();
+            } else {
+                equityChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: equityHistory.map(h => h.ts),
+                        datasets: [{
+                            label: 'Capital',
+                            data: equityHistory.map(h => h.equity),
+                            borderColor: '#4caf50',
+                            backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {display: true, labels: {color: '#90caf9'}}
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: false,
+                                ticks: {color: '#90caf9'},
+                                grid: {color: '#333'}
+                            },
+                            x: {
+                                ticks: {color: '#90caf9'},
+                                grid: {color: '#333'}
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Update or create the price chart with closes and indicator overlays
+        function updatePriceChart(closes, indicators) {
+            const ctx = document.getElementById('price-chart');
+            if (!ctx) return;
+
+            const labels = closes.map((_, i) => i);
+            const datasets = [{
+                label: 'Close',
+                data: closes,
+                borderColor: '#90caf9',
+                backgroundColor: 'rgba(144,202,249,0.05)',
+                tension: 0.2,
+                fill: false,
+                pointRadius: 0
+            }];
+
+            // Add wavg and ema9 if present
+            if (indicators) {
+                if (indicators.wavg) {
+                    datasets.push({label: 'WAVG', data: indicators.wavg, borderColor: '#ffb74d', borderWidth: 1, pointRadius: 0, tension:0.2});
+                }
+                if (indicators.ema9) {
+                    datasets.push({label: 'EMA9', data: indicators.ema9, borderColor: '#66bb6a', borderWidth: 1, pointRadius: 0, tension:0.2});
+                }
+                // Add buy/sell markers from signals
+                if (indicators.signals && Array.isArray(indicators.signals)) {
+                    const buys = [];
+                    const sells = [];
+                    for (let i = 0; i < indicators.signals.length; i++) {
+                        const s = indicators.signals[i];
+                        if (!s) { buys.push(null); sells.push(null); continue; }
+                        if (s > 0) { buys.push(closes[i]); sells.push(null); }
+                        else if (s < 0) { sells.push(closes[i]); buys.push(null); }
+                        else { buys.push(null); sells.push(null); }
+                    }
+                    datasets.push({label: 'Buys', data: buys, borderColor: '#4caf50', backgroundColor: '#4caf50', pointRadius: 4, showLine:false});
+                    datasets.push({label: 'Sells', data: sells, borderColor: '#f44336', backgroundColor: '#f44336', pointRadius: 4, showLine:false});
+                }
+            }
+
+            if (priceChart) {
+                priceChart.data.labels = labels;
+                priceChart.data.datasets = datasets;
+                priceChart.update();
+            } else {
+                priceChart = new Chart(ctx, {
+                    type: 'line',
+                    data: { labels: labels, datasets: datasets },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { labels: {color: '#90caf9'} } },
+                        scales: {
+                            y: { ticks: {color: '#90caf9'}, grid: {color: '#333'} },
+                            x: { ticks: {color: '#90caf9'}, grid: {color: '#333'} }
+                        }
+                    }
+                });
+            }
+        }
+        
+        // Initial load
+        document.getElementById('initial-capital').addEventListener('change', (e) => {
+            initEquityHistory(parseFloat(e.target.value));
+        });
+        
+        // Load preset
+        function loadPreset(presetName) {
+            const presets = {
+                'conservative': {
+                    symbols: ['THETAUSDT', 'ATOMUSDT', 'XTZUSDT'],
+                    capital: 0.20,
+                    leverage: 5,
+                    position_size: 100,
+                },
+                'balanced': {
+                    symbols: ['THETAUSDT', 'ATOMUSDT', 'XTZUSDT', 'CRVUSDT', 'BLZUSDT'],
+                    capital: 0.20,
+                    leverage: 10,
+                    position_size: 100,
+                },
+                'aggressive': {
+                    symbols: ['THETAUSDT', 'ATOMUSDT', 'XTZUSDT', 'CRVUSDT', 'BLZUSDT', 'DOGEUSDT', 'ADAUSDT', 'LTCUSDT', 'LINKUSDT', 'UNIUSDT'],
+                    capital: 0.20,
+                    leverage: 20,
+                    position_size: 100,
+                }
+            };
+            
+            const preset = presets[presetName];
+            if (!preset) return;
+            
+            document.getElementById('symbols-input').value = preset.symbols.join(',');
+            document.getElementById('initial-capital').value = preset.capital;
+            document.getElementById('leverage').value = preset.leverage;
+            document.getElementById('position-size').value = preset.position_size;
+            
+            showStatus(`✅ Preset "${presetName.toUpperCase()}" cargado`, 'success');
+        }
+
+        // Leaderboard polling
+        async function updateLeaderboard() {
+            try {
+                const resp = await fetch('/api/leaderboard?top=20');
+                const data = await resp.json();
+                const body = document.getElementById('leaderboard-body');
+                if (!data || data.status !== 'ok') {
+                    body.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#666;">No data</td></tr>';
+                    return;
+                }
+                const rows = data.leaderboard || [];
+                if (!rows.length) {
+                    body.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#666;">No trades yet</td></tr>';
+                    return;
+                }
+                body.innerHTML = '';
+                rows.forEach((r, idx) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td>${idx+1}</td><td class="symbol-cell">${r.symbol}</td><td class="${r.pnl>=0? 'pnl-positive':'pnl-negative'}">${r.pnl.toFixed(4)}</td><td>${r.count}</td>`;
+                    body.appendChild(tr);
+                });
+            } catch (e) {
+                console.error('Error fetching leaderboard:', e);
+            }
+        }
+
+        // Check executor status on page load
+        async function checkExecutorStatus() {
+            try {
+                const resp = await fetch('/api/live_trade/status');
+                const data = await resp.json();
+                if (data.status === 'running') {
+                    simulatorRunning = true;
+                    document.getElementById('start-btn').style.display = 'none';
+                    document.getElementById('stop-btn').style.display = 'inline-block';
+                    // Start polling if executor is running
+                    updateInterval = setInterval(() => {
+                        updateSimulatorState();
+                    }, 60000);
+                    updateSimulatorState();
+                }
+            } catch (e) {
+                console.error('Error checking executor status:', e);
+            }
+        }
+
+        // Check if scan is running on page load and start polling
+        async function checkScanStatus() {
+            try {
+                const resp = await fetch('/api/scan_status', {timeout: 5000});
+                const data = await resp.json();
+                if (data && data.scan_state) {
+                    const s = data.scan_state;
+                    
+                    // Always show the panel
+                    document.getElementById('bulk-scan-panel').style.display = 'block';
+                    
+                    // If scan already finished, load results immediately
+                    if (!s.running && s.completed > 0) {
+                        try {
+                            const sumResp = await fetch('/api/scan_summary?last=2000');
+                            const sum = await sumResp.json();
+                            if (sum && sum.status === 'ok') {
+                                document.getElementById('bulk-scan-status').textContent = 'Completado ✓';
+                                document.getElementById('bulk-scan-progress').textContent = `${s.completed}/${s.total_tasks} (100%)`;
+                                renderScanSummary(sum.summary || []);
+                                console.log('✓ Scan finished. Loaded', sum.summary?.length || 0, 'results');
+                            }
+                        } catch (e) { console.error('Error loading finished scan results:', e); }
+                        return;
+                    }
+                    
+                    // Scan still running
+                    if (s.running) {
+                        document.getElementById('bulk-scan-panel').style.display = 'block';
+                        document.getElementById('bulk-scan-status').textContent = 'Corriendo';
+                        
+                        // Poll every 2 seconds
+                        const poller = setInterval(async () => {
+                            try {
+                                const stResp = await fetch('/api/scan_status');
+                                const st = await stResp.json();
+                                if (st && st.scan_state) {
+                                    const s = st.scan_state;
+                                    const cur = s.current || {};
+                                    const done = s.completed || 0;
+                                    const total = s.total_tasks || 0;
+                                    const pct = ((done / total) * 100).toFixed(1);
+                                    document.getElementById('bulk-scan-progress').textContent = `${done}/${total} (${pct}%)`;
+                                    const logNode = document.getElementById('bulk-scan-log');
+                                    const newLine = `${new Date().toLocaleTimeString()} • ${cur.symbol||''} ${cur.timeframe||''} (${done}/${total})`;
+                                    logNode.textContent = newLine + '\n' + logNode.textContent;
+                                    
+                                    // Limit log size
+                                    const lines = logNode.textContent.split('\n');
+                                    if (lines.length > 30) {
+                                        logNode.textContent = lines.slice(0, 30).join('\n');
+                                    }
+                                    
+                                    if (!s.running) {
+                                        clearInterval(poller);
+                                        document.getElementById('bulk-scan-status').textContent = 'Completado ✓';
+                                        // Fetch final summary
+                                        try {
+                                            const sumResp = await fetch('/api/scan_summary?last=2000');
+                                            const sum = await sumResp.json();
+                                            if (sum && sum.status === 'ok') {
+                                                renderScanSummary(sum.summary || []);
+                                            }
+                                        } catch (e) { console.error(e); }
+                                    } else {
+                                        // Update summary every few polls
+                                        if (done % 50 === 0) {
+                                            try {
+                                                const sumResp = await fetch('/api/scan_summary?last=200');
+                                                const sum = await sumResp.json();
+                                                if (sum && sum.status === 'ok') {
+                                                    renderScanSummary(sum.summary || []);
+                                                }
+                                            } catch (e) { console.error(e); }
+                                        }
+                                    }
+                                }
+                            } catch (e) {
+                                console.error('scan_status poll error', e);
+                            }
+                        }, 2000);
+                    }
+                }
+            } catch (e) {
+                console.error('Error checking scan status:', e);
+            }
+        }
+
+        // Start leaderboard poll every 60s (reduced frequency to lower logs)
+        setInterval(updateLeaderboard, 60000);
+        // initial load
+        updateLeaderboard();
+        
+        // Check executor status on load
+        checkExecutorStatus();
+
+        // Check if scan is running and start polling
+        checkScanStatus();
+
+        // Ensure opened_from_scan count is polled regularly so dashboard shows progress
+        try { updateOpenedProgress(); } catch(e) { console.error(e); }
+        setInterval(() => { try { updateOpenedProgress(); } catch(e) { console.error(e); } }, 10000);
+    </script>
+</body>
+</html>
+
+        // Force reload of scan results after a short delay to ensure data is visible
+        setTimeout(() => {
+            try {
+                fetch('/api/scan_summary?last=2000')
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data && data.summary && data.summary.length > 0) {
+                            renderScanSummary(data.summary);
+                            console.log('✓ Force-loaded', data.summary.length, 'scan results');
+                        }
+                    })
+                    .catch(e => console.error('Force load error:', e));
+            } catch(e) { console.error(e); }
+        }, 500);

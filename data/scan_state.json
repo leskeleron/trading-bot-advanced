@@ -1,0 +1,13 @@
+{
+  "running": true,
+  "started_at": "2025-11-14T04:31:27.237083Z",
+  "stopped_at": null,
+  "progress": 0.08347386172006746,
+  "total_tasks": 3558,
+  "completed": 297,
+  "current": {
+    "symbol": "STORJUSDT",
+    "timeframe": "4h",
+    "idx": 299
+  }
+}

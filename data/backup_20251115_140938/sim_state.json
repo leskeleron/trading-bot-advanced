@@ -1,0 +1,10 @@
+{
+  "created_at": "2025-11-14T23:23:30.489377Z",
+  "equity": 1.0,
+  "initial_equity": 1.0,
+  "position_size_pct": 0.2,
+  "leverage": 50,
+  "fee_rate": 0.04,
+  "positions": {},
+  "trades": []
+}

@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard Mega-Scan en Vivo</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        h1 { color: #333; margin-bottom: 20px; text-align: center; }
+        h2 { color: #555; margin-top: 30px; margin-bottom: 15px; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+        
+        /* Progress Panel */
+        .progress-panel {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .progress-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 15px; }
+        .progress-item {
+            background: #f9f9f9;
+            padding: 15px;
+            border-left: 4px solid #007bff;
+            border-radius: 4px;
+        }
+        .progress-item strong { display: block; color: #007bff; margin-bottom: 5px; }
+        .progress-item span { font-size: 18px; font-weight: bold; color: #333; }
+        
+        /* Progress bar */
+        .progress-bar-container {
+            width: 100%;
+            height: 30px;
+            background: #eee;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #007bff, #0056b3);
+            width: 0%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+            transition: width 0.3s ease;
+        }
+        
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .stat-card .label { color: #666; font-size: 12px; margin-bottom: 5px; }
+        .stat-card .value { font-size: 24px; font-weight: bold; }
+        .stat-card.positive .value { color: #28a745; }
+        .stat-card.negative .value { color: #dc3545; }
+        .stat-card.neutral .value { color: #007bff; }
+        
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        thead {
+            background: #007bff;
+            color: white;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        tbody tr:hover { background: #f9f9f9; }
+        tbody tr:nth-child(even) { background: #fafafa; }
+        
+        .pnl-positive { color: #28a745; font-weight: bold; }
+        .pnl-negative { color: #dc3545; font-weight: bold; }
+        .pnl-neutral { color: #666; }
+        
+        /* Chart */
+        .chart-container {
+            position: relative;
+            height: 400px;
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        /* Controls */
+        .controls {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .controls select, .controls button {
+            padding: 8px 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .controls button {
+            background: #007bff;
+            color: white;
+            border: none;
+        }
+        .controls button:hover { background: #0056b3; }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .progress-row { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Dashboard Mega-Scan en Vivo</h1>
+        
+        <!-- Progress Panel -->
+        <div class="progress-panel">
+            <h2>Progreso del Scan</h2>
+            <div class="progress-row">
+                <div class="progress-item">
+                    <strong>Estado</strong>
+                    <span id="scan-running">--</span>
+                </div>
+                <div class="progress-item">
+                    <strong>Tareas</strong>
+                    <span id="scan-completed">0</span> / <span id="scan-total">0</span>
+                </div>
+                <div class="progress-item">
+                    <strong>Velocidad</strong>
+                    <span id="scan-speed">--</span> tarea/min
+                </div>
+                <div class="progress-item">
+                    <strong>ETA</strong>
+                    <span id="scan-eta">--</span>
+                </div>
+            </div>
+            <div class="progress-bar-container">
+                <div class="progress-bar-fill" id="progress-bar">
+                    <span id="progress-pct">0%</span>
+                </div>
+            </div>
+            <div style="margin-top: 10px; font-size: 12px; color: #666;">
+                <strong>Current:</strong> <span id="scan-current">--</span> | 
+                <strong>Started:</strong> <span id="scan-started">--</span>
+            </div>
+        </div>
+        
+        <!-- Stats Summary -->
+        <h2>Resumen Agregado</h2>
+        <div class="stats-grid">
+            <div class="stat-card positive">
+                <div class="label">Total PnL</div>
+                <div class="value" id="total-pnl">0.00</div>
+            </div>
+            <div class="stat-card neutral">
+                <div class="label">Trades Totales</div>
+                <div class="value" id="total-trades">0</div>
+            </div>
+            <div class="stat-card neutral">
+                <div class="label">Winrate Global</div>
+                <div class="value" id="global-winrate">0.0%</div>
+            </div>
+            <div class="stat-card neutral">
+                <div class="label">Pares Analizados</div>
+                <div class="value" id="pares-analizados">0</div>
+            </div>
+        </div>
+        
+        <!-- PnL Chart -->
+        <h2>Evolución de PnL</h2>
+        <div class="chart-container">
+            <canvas id="pnl-chart"></canvas>
+        </div>
+        
+        <!-- Top Pares Rentables -->
+        <h2>Top 20 Pares Más Rentables (por Par × TF)</h2>
+        <div class="controls">
+            <select id="sort-by">
+                <option value="pnl">Ordenar por PnL</option>
+                <option value="winrate">Ordenar por Winrate</option>
+                <option value="trades">Ordenar por # Trades</option>
+            </select>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Par</th>
+                    <th>TF</th>
+                    <th>PnL</th>
+                    <th>Trades</th>
+                    <th>Wins</th>
+                    <th>Winrate</th>
+                    <th>Avg Win</th>
+                    <th>Avg Loss</th>
+                </tr>
+            </thead>
+            <tbody id="top-pares-table">
+            </tbody>
+        </table>
+        
+        <!-- Detalle por Timeframe -->
+        <h2>Resumen por Timeframe</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Timeframe</th>
+                    <th>Total PnL</th>
+                    <th>Trades</th>
+                    <th>Winrate</th>
+                    <th>Pares Analizados</th>
+                </tr>
+            </thead>
+            <tbody id="tf-summary-table">
+            </tbody>
+        </table>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        let pnlChart = null;
+        let pnlHistory = [];
+        let pairProgressCache = null;
+        
+        // Fetch scan progress
+        async function updateScanProgress() {
+            try {
+                const resp = await fetch('/api/scan_status');
+                const j = await resp.json();
+                if (j.status !== 'ok' || !j.scan_state) return;
+                const st = j.scan_state;
+                
+                document.getElementById('scan-running').textContent = st.running ? '✅ EN PROGRESO' : '✅ COMPLETADO';
+                document.getElementById('scan-completed').textContent = st.completed || 0;
+                document.getElementById('scan-total').textContent = st.total_tasks || 0;
+                const pct = (st.progress || 0) * 100;
+                document.getElementById('progress-pct').textContent = pct.toFixed(1) + '%';
+                document.getElementById('progress-bar').style.width = pct + '%';
+                
+                const cur = st.current;
+                document.getElementById('scan-current').textContent = cur ? `${cur.symbol} @ ${cur.timeframe}` : '--';
+                document.getElementById('scan-started').textContent = st.started_at ? st.started_at.substring(0, 19) : '--';
+                
+                // Calculate speed and ETA
+                const elapsed = st.started_at ? (new Date() - new Date(st.started_at.replace('Z', '+00:00'))) / 1000 : 0;
+                const completed = st.completed || 0;
+                const total = st.total_tasks || 0;
+                if (elapsed > 0 && completed > 0) {
+                    const speed = (completed / elapsed) * 60; // tasks per minute
+                    document.getElementById('scan-speed').textContent = speed.toFixed(1);
+                    const remaining = total - completed;
+                    const etaMinutes = remaining > 0 ? remaining / speed : 0;
+                    document.getElementById('scan-eta').textContent = etaMinutes > 0 ? etaMinutes.toFixed(0) + ' min' : 'casi listo';
+                }
+            } catch (e) {
+                console.error('updateScanProgress error', e);
+            }
+        }
+        
+        // Fetch pair_progress report (primary source for aggregated data)
+        async function fetchPairProgress() {
+            try {
+                const resp = await fetch('/api/pair_progress');
+                const j = await resp.json();
+                if (j.status === 'ok' && j.report) {
+                    pairProgressCache = j.report;
+                    return j.report;
+                }
+            } catch (e) {
+                console.error('fetchPairProgress error', e);
+            }
+            return null;
+        }
+        
+        // Fetch and render top pares (using pair_progress if available, fallback to scan_summary)
+        async function updateTopPares() {
+            try {
+                // Try to fetch pair_progress first
+                let summary = null;
+                const report = await fetchPairProgress();
+                
+                if (report && report.pairs) {
+                    // Use pair_progress report
+                    summary = report.pairs.map(p => ({
+                        symbol: p.symbol,
+                        timeframe: p.timeframe,
+                        total_pnl: p.pnl,
+                        trades: p.total_trades || 0,
+                        winrate: p.winrate || 0
+                    }));
+                } else {
+                    // Fallback to scan_summary
+                    const resp = await fetch('/api/scan_summary?last=5000');
+                    const j = await resp.json();
+                    if (j.status !== 'ok') return;
+                    summary = j.summary || [];
+                }
+                
+                const sortBy = document.getElementById('sort-by').value || 'pnl';
+                
+                // Sort
+                if (sortBy === 'pnl') {
+                    summary.sort((a, b) => (b.total_pnl || 0) - (a.total_pnl || 0));
+                } else if (sortBy === 'winrate') {
+                    summary.sort((a, b) => (b.winrate || 0) - (a.winrate || 0));
+                } else if (sortBy === 'trades') {
+                    summary.sort((a, b) => (b.trades || 0) - (a.trades || 0));
+                }
+                
+                // Render table
+                const tbody = document.getElementById('top-pares-table');
+                tbody.innerHTML = '';
+                const topN = 20;
+                
+                let totalPnL = 0, totalTrades = 0, totalWins = 0, uniquePares = new Set();
+                
+                for (let i = 0; i < Math.min(topN, summary.length); i++) {
+                    const s = summary[i];
+                    const tr = document.createElement('tr');
+                    const pnl = (s.total_pnl === null) ? 0 : Number(s.total_pnl);
+                    const winrate = (s.winrate === null) ? 0 : Number(s.winrate);
+                    const trades = (s.trades === null) ? 0 : Number(s.trades);
+                    const wins = winrate > 0 ? Math.round(trades * winrate / 100) : 0;
+                    
+                    totalPnL += pnl;
+                    totalTrades += trades;
+                    totalWins += wins;
+                    uniquePares.add(s.symbol);
+                    
+                    const pnlClass = pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+                    const pnlText = pnl >= 0 ? `+${pnl.toFixed(2)}` : pnl.toFixed(2);
+                    
+                    tr.innerHTML = `
+                        <td>${i+1}</td>
+                        <td>${s.symbol}</td>
+                        <td>${s.timeframe}</td>
+                        <td class="${pnlClass}">${pnlText}</td>
+                        <td>${trades}</td>
+                        <td>${wins}</td>
+                        <td>${winrate.toFixed(1)}%</td>
+                        <td>--</td>
+                        <td>--</td>
+                    `;
+                    tbody.appendChild(tr);
+                }
+                
+                // Update stats
+                document.getElementById('total-pnl').textContent = totalPnL.toFixed(2);
+                document.getElementById('total-pnl').parentElement.className = 'stat-card ' + (totalPnL >= 0 ? 'positive' : 'negative');
+                document.getElementById('total-trades').textContent = totalTrades;
+                document.getElementById('global-winrate').textContent = (totalTrades > 0 ? (totalWins / totalTrades * 100) : 0).toFixed(1) + '%';
+                document.getElementById('pares-analizados').textContent = uniquePares.size;
+                
+                // Update chart
+                pnlHistory.push({ts: new Date().toLocaleTimeString(), pnl: totalPnL});
+                if (pnlHistory.length > 50) pnlHistory.shift();
+                updateChart();
+                
+                // Update TF summary
+                updateTFSummary(summary);
+            } catch (e) {
+                console.error('updateTopPares error', e);
+            }
+        }
+        
+        // Update TF summary table
+        function updateTFSummary(summary) {
+            const tfMap = {};
+            summary.forEach(s => {
+                if (!tfMap[s.timeframe]) {
+                    tfMap[s.timeframe] = {pnl: 0, trades: 0, wins: 0, pares: new Set()};
+                }
+                tfMap[s.timeframe].pnl += (s.total_pnl || 0);
+                tfMap[s.timeframe].trades += (s.trades || 0);
+                tfMap[s.timeframe].wins += Math.round((s.trades || 0) * (s.winrate || 0) / 100);
+                tfMap[s.timeframe].pares.add(s.symbol);
+            });
+            
+            const tbody = document.getElementById('tf-summary-table');
+            tbody.innerHTML = '';
+            const tfs = ['1m', '5m', '15m', '1h', '4h', '1d'];
+            tfs.forEach(tf => {
+                if (!tfMap[tf]) return;
+                const d = tfMap[tf];
+                const tr = document.createElement('tr');
+                const winrate = d.trades > 0 ? (d.wins / d.trades * 100) : 0;
+                const pnlClass = d.pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+                const pnlText = d.pnl >= 0 ? `+${d.pnl.toFixed(2)}` : d.pnl.toFixed(2);
+                tr.innerHTML = `
+                    <td><strong>${tf}</strong></td>
+                    <td class="${pnlClass}">${pnlText}</td>
+                    <td>${d.trades}</td>
+                    <td>${winrate.toFixed(1)}%</td>
+                    <td>${d.pares.size}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        
+        // Chart
+        function updateChart() {
+            const ctx = document.getElementById('pnl-chart');
+            if (!ctx) return;
+            
+            if (pnlChart) {
+                pnlChart.data.labels = pnlHistory.map(h => h.ts);
+                pnlChart.data.datasets[0].data = pnlHistory.map(h => h.pnl);
+                pnlChart.update();
+            } else {
+                pnlChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: pnlHistory.map(h => h.ts),
+                        datasets: [{
+                            label: 'Total PnL',
+                            data: pnlHistory.map(h => h.pnl),
+                            borderColor: '#007bff',
+                            backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {display: true}
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {callback: v => v.toFixed(2)}
+                            }
+                        }
+                    }
+                });
+            }
+        }
+        
+        // Event listeners
+        document.getElementById('sort-by').addEventListener('change', updateTopPares);
+        
+        // Initial load and polling (every 5 seconds for live updates)
+        updateScanProgress();
+        updateTopPares();
+        setInterval(() => {
+            updateScanProgress();
+            updateTopPares();
+        }, 5000);
+    </script>
+</body>
+</html>

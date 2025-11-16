@@ -1,0 +1,5 @@
+python-binance
+python-dotenv
+rich
+flask-socketio
+python-socketio

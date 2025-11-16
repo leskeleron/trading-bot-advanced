@@ -1,0 +1,23 @@
+{
+  "ETHUSDT": {
+    "side": "long",
+    "entry_price": 3209.5,
+    "size": 0.012463000467362517,
+    "opened_at": "2025-11-14T17:34:47.731865Z",
+    "timeframe": null
+  },
+  "BTCUSDT": {
+    "side": "long",
+    "entry_price": 96562.7,
+    "size": 0.0004076108062429903,
+    "opened_at": "2025-11-14T17:34:48.493713Z",
+    "timeframe": null
+  },
+  "ADAUSDT": {
+    "side": "long",
+    "entry_price": 1.0,
+    "size": 38.73024,
+    "opened_at": "2025-11-14T17:36:40.222848Z",
+    "timeframe": null
+  }
+}
